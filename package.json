@@ -10,7 +10,8 @@
     "api": "node --env-file=.env --import tsx apps/api/src/server.ts",
     "web": "vite apps/web",
     "build": "vite build apps/web",
-    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test"
+    "check": "pnpm test:scope && pnpm typecheck && pnpm lint && pnpm build && pnpm test",
+    "test:scope": "node --test tests/origins.node.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

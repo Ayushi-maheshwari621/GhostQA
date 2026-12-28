@@ -1,1 +1,21 @@
-{"compilerOptions":{"strict":true,"noEmit":true,"skipLibCheck":true,"moduleResolution":"Bundler","module":"ESNext","target":"ES2023","jsx":"react-jsx","esModuleInterop":true,"types":["node"]},"include":["apps","packages","tests"]}
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "moduleResolution": "Bundler",
+    "module": "ESNext",
+    "target": "ES2023",
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "types": [
+      "node"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "apps",
+    "packages",
+    "tests"
+  ]
+}

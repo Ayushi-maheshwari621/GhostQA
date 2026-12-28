@@ -14,10 +14,24 @@ export function checkAddress(ip: string, local = false) {
   reject()
 }
 export function parseTarget(input: string) {
+  // Reject browser-normalized shorthand and control characters before scope checks.
+  if (!/^https?:\/\/[^/\\]/i.test(input) || input.includes("\\") ||
+      Array.from(input).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) reject()
   let url: URL
   try { url = new URL(input) } catch { return reject() }
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) reject()
   return url
+}
+async function resolveHost(host: string) {
+  let timer: NodeJS.Timeout | undefined
+  const deadline = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(new UnsafeOrigin("DNS lookup timed out")), 5000)
+  })
+  try {
+    return await Promise.race([lookup(host, { all: true }).catch(reject), deadline])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 export async function authorizeUrl(input: string, allowed: string[]) {
   const u = parseTarget(input)
@@ -26,7 +40,7 @@ export async function authorizeUrl(input: string, allowed: string[]) {
   const local = ["localhost", "127.0.0.1", "::1"].includes(host)
   if (local && (process.env.NODE_ENV !== "development" || process.env.ALLOW_LOCALHOST !== "true")) reject()
   if (!local && !isIP(host) && (!host.includes(".") || /(?:^|\.)(internal|local|localhost|metadata|home|lan)\.?$/i.test(host))) reject()
-  const records = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(reject)
+  const records = isIP(host) ? [{ address: host }] : await resolveHost(host)
   if (!records.length) reject()
   for (const record of records) {
     if (local && !["127.0.0.1", "::1"].includes(record.address)) reject()
@@ -36,5 +50,5 @@ export async function authorizeUrl(input: string, allowed: string[]) {
 }
 export async function validateScope(base: string, origins: string[]) {
   for (const o of origins) if (parseTarget(o).origin !== o) reject()
-  await Promise.all([base, ...origins].map(u => authorizeUrl(u, origins)))
+  await Promise.all([...new Set([base, ...origins])].map(u => authorizeUrl(u, origins)))
 }

@@ -22,3 +22,5 @@ The offline audit used existing cached tools and an isolated local mongod. ESLin
 - **0:45–1:30** Show the ownership and metadata rejection tests. Explain the planner's fixed actions, observed locators and approval gate.
 - **1:30–2:15** With Developer 2 connected, start a run and show the actual events and site map. Otherwise show the platform test and identify its run service as a fixture.
 - **2:15–3:00** Open a real finding and its generated Playwright spec only if available. Otherwise run the reporter tests and explain the synthetic evidence, deduplication and HTML, JSON and PDF checks. Report only measured results.
+
+For a dependency-free policy check on Node 24+, run `node --test tests/origins.node.ts`. See [Developer 2 handoff](HANDOFF.md) for the integration acceptance checks.
