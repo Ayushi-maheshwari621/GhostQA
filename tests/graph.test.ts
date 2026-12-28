@@ -21,7 +21,7 @@ it.skipIf(!available() && process.env.REQUIRE_GRAPH !== "true")("invokes the Lan
     verify: vi.fn(), writeSpec: vi.fn()
   }
   vi.stubEnv("ALLOW_LOCALHOST", "true"); vi.stubEnv("NODE_ENV", "development")
-  vi.stubGlobal("fetch", async () => Response.json({ message: { content: '{"order":[0]}' } }))
+  vi.stubGlobal("fetch", async (url: string) => url.endsWith("/show") ? Response.json({ details: { format: "gguf" } }) : Response.json({ message: { content: '{"order":[0]}' } }))
   try {
     const result = await runPipeline({ runId: "test", baseUrl, allowedOrigins: [baseUrl], maxPages: 1, maxDepth: 0, artifactsDir: dir, allowSensitive: false }, engine, vi.fn(), new AbortController().signal)
     expect(result.results.map(r => r.status)).toEqual(["passed"])

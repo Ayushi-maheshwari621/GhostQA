@@ -24,10 +24,14 @@ export async function authorizeUrl(input: string, allowed: string[]) {
   if (!allowed.includes(u.origin)) reject()
   const host = u.hostname.replace(/^\[|\]$/g, "")
   const local = ["localhost", "127.0.0.1", "::1"].includes(host)
+  if (local && (process.env.NODE_ENV !== "development" || process.env.ALLOW_LOCALHOST !== "true")) reject()
   if (!local && !isIP(host) && (!host.includes(".") || /(?:^|\.)(internal|local|localhost|metadata|home|lan)\.?$/i.test(host))) reject()
   const records = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(reject)
   if (!records.length) reject()
-  for (const record of records) checkAddress(record.address, local)
+  for (const record of records) {
+    if (local && !["127.0.0.1", "::1"].includes(record.address)) reject()
+    checkAddress(record.address, local)
+  }
   return records.map(r => r.address)
 }
 export async function validateScope(base: string, origins: string[]) {

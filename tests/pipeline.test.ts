@@ -29,10 +29,10 @@ it("keeps page data out of prompts and rejects invented targets", async () => {
   expect(() => grounded({ ...cases[0], steps: [{ type: "click", target: { by: "text", value: "invented" } }] }, map)).toThrow()
 })
 it("retries invalid JSON once, then enforces the schema", async () => {
-  const fetcher = vi.fn().mockImplementation(async () => Response.json({ message: { content: "{}" } }))
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ details: { format: "gguf" } })).mockImplementation(async () => Response.json({ message: { content: "{}" } }))
   vi.stubGlobal("fetch", fetcher)
   await expect(new Ollama().generate(z.object({ a: z.number() }), "", signal)).rejects.toThrow()
-  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(fetcher).toHaveBeenCalledTimes(3)
 })
 it("propagates cancellation and timeouts", async () => {
   const controller = new AbortController()
@@ -90,3 +90,17 @@ it("reports intermittent evidence only when a failure is observed again", async 
     expect(write).toHaveBeenCalledOnce()
   } finally { await rm(dir, { recursive: true, force: true }) }
 }, 35000)
+it("rejects remote-backed aliases before sending a prompt", async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ details: { format: "gguf" }, remote_host: "https://remote.invalid" }))
+  vi.stubGlobal("fetch", fetcher)
+  await expect(new Ollama("alias").generate(z.string(), "private prompt", signal)).rejects.toThrow("Local GGUF")
+  expect(fetcher).toHaveBeenCalledOnce()
+  expect(JSON.stringify(fetcher.mock.calls)).not.toContain("private prompt")
+})
+it("rejects private and alternate numeric addresses even when explicitly listed", async () => {
+  vi.stubEnv("ALLOW_LOCALHOST", "true"); vi.stubEnv("NODE_ENV", "development")
+  for (const target of ["http://0xA9FEA9FE", "http://192.168.1.10", "http://[::ffff:7f00:1]", "http://[fd00::1]", "http://127.0.0.2", "http://metadata.google.internal"]) {
+    await expect(authorizeUrl(target, [new URL(target).origin])).rejects.toThrow()
+  }
+  expect(await authorizeUrl(url, [url])).toEqual(["127.0.0.1"])
+})

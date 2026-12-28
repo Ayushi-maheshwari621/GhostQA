@@ -8,6 +8,8 @@ export type Reporter = (summary: RunSummary, verified: Verification[], config: R
 export const sequence = ["explorer", "planner", "executor", "detector", "verifier", "reporter"] as const
 export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, signal: AbortSignal, model: Model, report: Reporter) {
   const config = RunConfigSchema.parse(input)
+  Object.freeze(config.allowedOrigins)
+  Object.freeze(config)
   const summary: RunSummary = { siteMap: { pages: [], edges: [] }, scenarios: [], results: [], bugs: [] }
   const verified: Verification[] = []
   let failed: string[] = []
@@ -32,7 +34,7 @@ export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, sign
       for (const c of summary.scenarios) {
         signal.throwIfAborted()
         if (c.requiresApproval && !config.allowSensitive) { event("executor", "progress", "Skipped pending approval: " + c.id); continue }
-        const result = TestResultSchema.parse(await call((e, send) => e.execute(c, config, send)))
+        const result = TestResultSchema.parse(await call((e, send) => e.execute(structuredClone(c), config, send)))
         if (result.scenarioId !== c.id) throw new PipelineError("Mismatched result")
         summary.results.push(result)
         event("executor", "progress", c.id + " " + result.status)
@@ -41,12 +43,12 @@ export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, sign
     async detector() { failed = summary.results.filter(r => r.status === "failed").map(r => r.scenarioId); event("detector", "progress", failed.length + " failures") },
     async verifier() {
       for (const id of failed) {
-        const result = VerificationSchema.parse(await call((e, send) => e.verify(scenario(id), config, send)))
+        const result = VerificationSchema.parse(await call((e, send) => e.verify(structuredClone(scenario(id)), config, send)))
         if (result.scenarioId !== id || result.evidence.some(r => r.scenarioId !== id)) throw new PipelineError("Mismatched verification")
         verified.push(result)
       }
     },
-    async reporter() { await report(summary, verified, config, id => call(e => e.writeSpec(scenario(id), config)), signal) }
+    async reporter() { await report(summary, verified, config, id => call(e => e.writeSpec(structuredClone(scenario(id)), config)), signal) }
   }
   return {
     event, async step(index: number) {
