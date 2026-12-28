@@ -1,0 +1,15 @@
+{
+  "name": "@ghostqa/api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ghostqa/contracts": "workspace:*",
+    "express": "^5.2",
+    "mongoose": "^9",
+    "bcryptjs": "^3",
+    "jsonwebtoken": "^9",
+    "@types/jsonwebtoken": "^9",
+    "@types/express": "^5",
+    "zod": "^4.4.3"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+.checks/
+.env*
+!.env.example
+dist/
+artifacts/
+coverage/
+*.log
+.DS_Store

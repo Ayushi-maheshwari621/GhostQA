@@ -1,0 +1,13 @@
+{
+  "name": "@ghostqa/worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ghostqa/contracts": "workspace:*",
+    "@ghostqa/llm": "workspace:*",
+    "@langchain/langgraph": "^1",
+    "@langchain/core": "^1",
+    "zod": "^4.4.3",
+    "playwright": "^1.60"
+  }
+}

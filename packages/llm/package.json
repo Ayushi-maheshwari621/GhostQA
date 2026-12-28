@@ -1,0 +1,10 @@
+{
+  "name": "@ghostqa/llm",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@langchain/core": "^1",
+    "zod": "^4.4.3"
+  }
+}
