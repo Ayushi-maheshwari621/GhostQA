@@ -4,7 +4,7 @@ import type {Model} from "@ghostqa/llm"
 import {plan} from "../agents/planner"
 import {bounded,browser,PipelineError} from "./control"
 
-export type Reporter=(summary:RunSummary,verified:Verification[],config:RunConfig,write:(id:string)=>Promise<string>)=>Promise<void>
+export type Reporter=(summary:RunSummary,verified:Verification[],config:RunConfig,write:(id:string)=>Promise<string>,signal:AbortSignal)=>Promise<void>
 export const sequence=["explorer","planner","executor","detector","verifier","reporter"] as const
 export function stages(input:RunConfig,engine:BrowserEngine,emit:Emit,signal:AbortSignal,model:Model,report:Reporter){
  const config=RunConfigSchema.parse(input)
@@ -46,7 +46,7 @@ export function stages(input:RunConfig,engine:BrowserEngine,emit:Emit,signal:Abo
  verified.push(result)
  }
  },
- async reporter(){await report(summary,verified,config,id=>call(e=>e.writeSpec(scenario(id),config)))}
+ async reporter(){await report(summary,verified,config,id=>call(e=>e.writeSpec(scenario(id),config)),signal)}
  }
  return {event,async step(index:number){
  signal.throwIfAborted()

@@ -14,10 +14,10 @@ export const runPipeline:RunPipeline=async(config,engine,emit,signal)=>{
  return {index:index+1}
  })
  const graph=new StateGraph(State)
- .addNode("supervisor",({index})=>({index}))
+ .addNode("supervisor",({index}:typeof State.State)=>({index}))
  .addNode("stage",worker)
  .addEdge(START,"supervisor")
- .addConditionalEdges("supervisor",({index})=>index<sequence.length?"stage":END)
+ .addConditionalEdges("supervisor",({index}:typeof State.State)=>index<sequence.length?"stage":END)
  .addEdge("stage","supervisor")
  .compile()
  run.event("supervisor","started","Run started")
