@@ -1,3 +1,4 @@
+import {Run} from "./Run"
 import {useState,useEffect,type FormEvent} from "react"
 import {createRoot} from "react-dom/client"
 import {api,type Project} from "./api"
@@ -51,7 +52,7 @@ function Workspace(){
  {projects.map(p=><article key={p.id}><h2>{p.name}</h2><p>{p.baseUrl}</p>
  <button className="quiet" onClick={()=>edit(p)}>Edit</button>
  <button className="quiet" disabled={busy} onClick={()=>{if(confirm("Delete "+p.name+"?"))void task(async()=>{await api("projects/"+p.id,"DELETE");edit(null);await refresh()})}}>Delete</button>
- </article>)}</>}
+ <Run project={p.id}/></article>)}</>}
  </main>
 }
 createRoot(document.getElementById("root")!).render(<Workspace/>)

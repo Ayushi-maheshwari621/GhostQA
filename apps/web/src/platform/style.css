@@ -14,3 +14,4 @@ button,a{display:inline-block;font-weight:600;color:#062e29;background:#76edd3;b
 button:hover,a:hover{filter:brightness(1.18)}
 button:disabled{opacity:.55}
 [role=alert]{color:#ffa7a7}
+h3,summary{font-weight:600;margin:16px 0 6px}summary{cursor:pointer}li{padding:6px 0}button[hidden]{display:none}
