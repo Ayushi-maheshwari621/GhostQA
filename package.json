@@ -1,10 +1,32 @@
 {
- "name":"ghostqa","private":true,"type":"module","packageManager":"pnpm@10.30.0",
- "scripts":{
- "lint":"eslint apps packages tests","typecheck":"tsc --noEmit","test":"vitest run",
- "api":"node --env-file=.env --import tsx apps/api/src/server.ts",
- "web":"vite apps/web","build":"vite build apps/web",
- "check":"pnpm typecheck && pnpm lint && pnpm test && pnpm build"
- },
- "devDependencies":{"typescript":"~5.9.3","eslint":"^10.4.0","typescript-eslint":"^8.59.2","@types/node":"^24","vitest":"^4.1.7","tsx":"^4","vite":"^8","playwright":"^1.60","zod":"^4.4.3"}
+  "name": "ghostqa",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "lint": "eslint apps packages tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "api": "node --env-file=.env --import tsx apps/api/src/server.ts",
+    "web": "vite apps/web",
+    "build": "vite build apps/web",
+    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "eslint": "^10.4.0",
+    "typescript-eslint": "^8.59.2",
+    "@types/node": "^24",
+    "vitest": "^4.1.7",
+    "tsx": "^4",
+    "vite": "^8",
+    "playwright": "^1.60",
+    "zod": "^4.4.3",
+    "socket.io": "^4.8.1",
+    "@ghostqa/contracts": "workspace:*",
+    "@ghostqa/llm": "workspace:*",
+    "express": "^5.2",
+    "mongoose": "^9",
+    "@types/express": "^5"
+  }
 }

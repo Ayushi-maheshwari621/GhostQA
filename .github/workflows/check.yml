@@ -3,6 +3,13 @@ on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    env:
+      TEST_MONGO_URI: mongodb://127.0.0.1:27017
+      REQUIRE_GRAPH: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
