@@ -9,13 +9,12 @@ jobs:
         ports: ["27017:27017"]
     env:
       TEST_MONGO_URI: mongodb://127.0.0.1:27017
-      REQUIRE_GRAPH: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check

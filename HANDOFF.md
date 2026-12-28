@@ -19,3 +19,17 @@ The shared declarations in packages/contracts/src/index.ts are unchanged. Coordi
 ## Acceptance checks
 
 Run node --test tests/origins.node.ts without dependencies. With the full workspace available, follow SETUP.md and run pnpm check. Then test an owned site using both Qwen variants, including cancellation, a denied redirect, an approval-required case and a reproducible failure. Verify the generated spec independently. The fixture tests do not establish any of those production integrations.
+
+## Local verification after dependency installation
+
+Node 26.8.1 and pnpm 11.25.0 resolved the declared workspaces from npm with install scripts disabled. The lockfile includes @langchain/core 1.5.7, @langchain/langgraph 1.8.2 and Playwright 1.66.1. A second offline frozen install found the workspace up to date. Chromium was already cached. The earlier missing graph imports are resolved.
+
+| Check | Observed result |
+| --- | --- |
+| pnpm check with an isolated loopback mongod | 4/4 Node scope checks and 14/14 Vitest tests passed across three files, no skips. Full tsc --noEmit, ESLint and Vite production build passed. |
+| Graph smoke with fixture inference | All three graph tests passed, including missing-policy rejection before exploration and cancellation reaching the active fixture policy. |
+| GHOSTQA_TEST_QWEN=1 pnpm exec vitest run tests/graph.test.ts --reporter=verbose | 3/3 passed on a separate run of the same graph tests. The planning case used live local qwen2.5:3b (Ollama ID 357c53fb659c, 1.9 GB). The graph emitted all six stage completions and supervisor completion. |
+| Direct model client | A separate local request asking to prioritize required text over browser errors produced the Zod-validated order [1, 0], matching the explicit priority. This single example does not measure model quality. |
+| Platform and reports | Real Chromium exercised the platform and isolated MongoDB. Test-only run routes and Socket.IO supplied timeline data. Reporter tests generated HTML, JSON and PDF from fixture evidence. |
+
+The graph used a fixture BrowserEngine in both modes. Its synthetic passing results did not exercise real browsing, a failing live site, reruns or generated Playwright spec execution. Production request interception, redirect and DNS pinning, cancellation of real browser contexts, run ownership and socket authorization, BullMQ/Redis and artifact delivery still require Developer 2 integration. Domain ownership remains self-attested. Docker Compose, hosted CI and the 7B model were not tested. No stretch milestones were started.

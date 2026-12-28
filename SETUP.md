@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Use Node 24 or newer and pnpm 11.25.0. The workspace declares dependencies in the root and child manifests. No lockfile was generated in the offline session. Once dependencies are available, use `pnpm install --offline` with a populated pnpm store. A fresh checkout needs the declared packages, including @langchain/core and @langchain/langgraph 1.x, and the Chromium binary matching Playwright. Review and commit the generated lockfile before relying on repeatable CI.
+Use Node 24 or newer and pnpm 11.25.0. Run `pnpm install --frozen-lockfile --ignore-scripts` from the root. A matching Playwright Chromium binary must already be available for the platform test and PDF export. With a populated pnpm store you can add `--offline`.
 
 1. Copy .env.example to .env in the root. Generate a fresh JWT_SECRET with `node -p "require('node:crypto').randomBytes(48).toString('hex')"` and save it only in .env.
 2. Start local MongoDB. Redis is for the queue integration. With both images already present, `docker compose up --pull never -d` starts loopback-only services. Existing local servers work too.
@@ -12,9 +12,9 @@ Use Node 24 or newer and pnpm 11.25.0. The workspace declares dependencies in th
 
 ## Verification
 
-Run `pnpm build` before browser tests. Provide TEST_MONGO_URI pointing to a disposable local MongoDB instance in the test environment. The platform test creates and drops a random test database. Set REQUIRE_GRAPH=true to require the graph test. Run `pnpm check` for strict types, lint, build and tests. Run `pnpm test` separately if the graph imports are unavailable. Without TEST_MONGO_URI the platform test skips. The graph test uses a fake Ollama response and a typed fixture engine.
+Run `pnpm build` before standalone browser tests. Set TEST_MONGO_URI to a disposable loopback MongoDB instance in the test environment. The platform test creates and drops a random database. Without TEST_MONGO_URI the platform test skips. Run `pnpm check` for URL policy tests, full strict types, lint, build and Vitest. The graph test requires LangGraph and uses fixture inference by default.
 
-The offline audit used existing cached tools and an isolated local mongod. ESLint, Vite production build, strict TypeScript excluding graph/index.ts and graph.test.ts, and 11 Vitest tests passed. The graph test skipped. Full TypeScript reported TS2307 for @langchain/langgraph and @langchain/core/runnables. A separate gemma:2b loopback request returned a validated order. Neither Qwen model, real queue/engine, production socket authorization, Compose, hosted CI nor a clean pnpm install was verified.
+For live inference, set GHOSTQA_TEST_QWEN=1 in the test environment and run `pnpm exec vitest run tests/graph.test.ts --reporter=verbose`. This selects local qwen2.5:3b. The BrowserEngine is a fixture in both modes. See [the handoff](HANDOFF.md) for measured results and outstanding integration work.
 
 ## Three-minute demo
 
