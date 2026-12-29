@@ -26,6 +26,8 @@ export async function work(key:string,shutdown:AbortSignal){
  }
  try{
   const project=await getOwnedProject(job.projectId,job.owner)
+  const approved=(process.env.GHOSTQA_TEST_ORIGINS??"").split(",").map(o=>o.trim())
+  if(project?.allowedOrigins.some(o=>!approved.includes(o)))throw Error("Scope changed")
   if(!project)throw Error("Project no longer available")
   const artifactsDir=await runDir(key,true)
   const summary=await runPipeline({

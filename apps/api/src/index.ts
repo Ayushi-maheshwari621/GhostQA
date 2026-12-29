@@ -12,11 +12,15 @@ const project = z.strictObject({ name: z.string().trim().min(1).max(100), baseUr
 const Users = mongoose.model("User", new Schema({ email: { type: String, required: true, unique: true }, hash: { type: String, required: true } }))
 const Projects = mongoose.model("Project", new Schema({ owner: { type: String, index: true, required: true }, name: String, baseUrl: String, allowedOrigins: [String], instructions: String }, { timestamps: true }))
 function secret() { return z.string().min(32).parse(process.env.JWT_SECRET) }
+export function authenticate(token: string) {
+  const payload = jwt.verify(token, secret(), { algorithms: ["HS256"], issuer: "ghostqa", maxAge: "2h" })
+  if(typeof payload === "string" || !payload.exp)throw Error("Invalid session")
+  return {userId:id.parse(payload.sub), expires:payload.exp*1000}
+}
 export const requireAuth: RequestHandler = (req, res, next) => {
   try {
     const token = req.get("authorization")?.match(/^Bearer (\S+)$/)?.[1] ?? ""
-    const payload = jwt.verify(token, secret(), { algorithms: ["HS256"], issuer: "ghostqa", maxAge: "2h" })
-    req.userId = id.parse(payload.sub)
+    req.userId = authenticate(token).userId
   } catch { res.status(401).json({ error: "Sign in again" }); return }
   next()
 }
