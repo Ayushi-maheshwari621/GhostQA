@@ -25,7 +25,7 @@ export function subscribe(kind:"event"|"cancel",listener:(runId:string)=>void){
   const lines=createInterface({input:child.stdout})
   lines.on("line",line=>{if(id.safeParse(line).success)listener(line)})
   child.on("error",()=>console.error(JSON.stringify({event:"redis_subscriber_error"})))
-  child.on("exit",()=>console.warn(JSON.stringify({event:"redis_subscriber_closed"})))
+  child.on("exit",()=>{if(!child.killed)console.warn(JSON.stringify({event:"redis_subscriber_closed"}))})
   return ()=>{lines.close();child.kill()}
 }
 type Processor=(runId:string)=>Promise<void>

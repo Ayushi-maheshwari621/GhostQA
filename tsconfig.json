@@ -16,6 +16,7 @@
   "include": [
     "apps",
     "packages",
-    "tests"
+    "tests",
+    "demo-websites"
   ]
 }

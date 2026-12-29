@@ -15,6 +15,7 @@ export function scrub(text: string) {
 export function safeUrl(input:string) {
   const u=parseTarget(input)
   if(u.search || u.hash || scrub(decodeURIComponent(u.pathname))!==decodeURIComponent(u.pathname)) throw new Blocked()
+  if (/(?:^|[\/_.-])(delete|remove|logout|signout|unsubscribe|purchase|confirm|charge|pay|reset|destroy)(?:$|[\/_.-])/i.test(decodeURIComponent(u.pathname))) throw new Blocked()
   return u.href
 }
 export function policyFor(config: RunConfig, policy: BrowserPolicy): BrowserPolicy {
@@ -33,6 +34,7 @@ export async function readResource(input:string,policy:BrowserPolicy,remaining=5
 }> {
   const url=new URL(safeUrl(input))
   const [ip]=await policy.authorize(url.href)
+  if(!ip||!isIP(ip))throw new Blocked()
   const host=url.hostname.replace(/^\[|\]$/g,"")
   const tls=url.protocol==="https:"
   const send=tls?https:http

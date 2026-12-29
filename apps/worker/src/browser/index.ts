@@ -18,6 +18,7 @@ function guarded(policy:BrowserPolicy):BrowserEngine {
     try{
       await session(config,policy,async({page,go,shot,networkErrors,consoleErrors,check})=>{
         await go(s.startUrl)
+        if(await page.locator("script:not([type='application/json']):not([type='application/ld+json']),iframe,object,embed").count())throw new Blocked()
         for(const step of s.steps){
           check()
           if(step.type==="navigate")await go(step.url)
@@ -35,6 +36,7 @@ function guarded(policy:BrowserPolicy):BrowserEngine {
             else await target.fill(step.value)
           }
         }
+        if(s.steps.length && await page.locator("script,iframe,object,embed").count())throw new Blocked()
         for(const assertion of s.assertions){
           let ok=false
           switch(assertion.type){

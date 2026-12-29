@@ -56,6 +56,7 @@ it("rejects cross-port redirects and never executes page scripts",async()=>{
   const test:TestScenario={id:"test",name:"check",startUrl:config.baseUrl+"jump",category:"positive",priority:1,steps:[],assertions:[{type:"noConsoleErrors"}],requiresApproval:false}
   expect((await engine.execute(test,config,()=>{})).status).toBe("inconclusive")
   expect((await engine.execute({...test,requiresApproval:true},config,()=>{})).screenshots).toHaveLength(0)
+  expect((await engine.execute({...test,startUrl:config.baseUrl},config,()=>{})).status).toBe("inconclusive")
   expect(hits).toBe(0)
  }finally{other.close();await close()}
 },30000)

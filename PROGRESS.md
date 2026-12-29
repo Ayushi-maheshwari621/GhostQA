@@ -4,3 +4,4 @@
 3. Add persistent worker and explicit Redis development transport Next: API. Gap: BullMQ not installed. Check: isolated Redis queue and cancel passed.
 4. Register authenticated runs sockets and artifact delivery Next: testing UI. Gap: live socket verification pending. Check: isolated API ownership test passed.
 5. Integrate run history scenarios and authenticated evidence viewer Next: E2E. Gap: UI runtime check pending. Check: web lint typecheck and build passed.
+6. Verify full local login to Qwen Chromium reporting flow Next: operator handoff. Gap: BullMQ and Docker unavailable. Check: isolated pnpm check 19 Vitest plus 4 policy checks passed.

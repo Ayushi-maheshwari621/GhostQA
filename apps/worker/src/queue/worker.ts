@@ -41,8 +41,8 @@ export async function work(key:string,shutdown:AbortSignal){
   await Runs.updateOne({_id:key,status:"running"},{$set:{status:"completed",summary}})
  }catch{
   await pending
-  await Runs.updateOne({_id:key,status:"running"},{$set:{status:"failed"}})
-  console.warn(JSON.stringify({event:"run_stopped",runId:key}))
+  const updated=await Runs.updateOne({_id:key,status:"running"},{$set:{status:"failed"}})
+  if(updated.modifiedCount)console.warn(JSON.stringify({event:"run_stopped",runId:key}))
  }finally{clearInterval(poll);stop()}
 }
 export async function worker(signal:AbortSignal){
