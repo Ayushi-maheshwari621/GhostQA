@@ -1,26 +1,39 @@
-# GhostQA · Developer 1
+# Running the integrated local workspace
 
-## Local setup
+## Already provisioned machine
 
-Use Node 24 or newer and pnpm 11.25.0. Run `pnpm install --frozen-lockfile --ignore-scripts` from the root. A matching Playwright Chromium binary must already be available for the platform test and PDF export. With a populated pnpm store you can add `--offline`.
+Use the project root. No dependency changes are needed for the local Redis demo. Tested with Node 26.8.1, pnpm 11.25.0, the locked workspace dependencies, the existing Playwright Chromium binary, mongod, redis-server 8.10.1, redis-cli and the existing loopback Ollama service with qwen2.5:3b. Node 24+ is recommended. The launcher expects the executables on PATH. Keep Ollama cloud features and third-party tracing disabled.
 
-1. Copy .env.example to .env in the root. Generate a fresh JWT_SECRET with `node -p "require('node:crypto').randomBytes(48).toString('hex')"` and save it only in .env.
-2. Start local MongoDB. Redis is for the queue integration. With both images already present, `docker compose up --pull never -d` starts loopback-only services. Existing local servers work too.
-3. Run `pnpm api` and `pnpm web` in separate terminals. Open the printed loopback Vite URL. Register and add a site you own. For a local demo only, both API and worker need NODE_ENV=development and ALLOW_LOCALHOST=true. Use the exact origin including port. Keep other origins empty unless authorized.
-4. For inference, run a trusted local Ollama daemon on 127.0.0.1 port 11434 with cloud features disabled. Supply local GGUF qwen2.5:3b or qwen2.5:7b. Set OLLAMA_MODEL accordingly. The worker process must load the same environment as the API. No hosted fallback exists.
-5. Developer 2 must mount the run routes via createApp, attach the Socket.IO server and provide the queue and guarded engine described in DECISIONS.md. The standalone API serves auth and projects only. Run controls display an error until the integration is present.
+```sh
+pnpm demo
+```
+
+The launcher builds the web UI, starts its own loopback MongoDB, Redis, static fixtures, API with Socket.IO and separate worker on temporary ports, and prints three URLs. Use the printed workspace rather than a previously running Vite tab. It creates a random JWT secret and restricts testing to that session's two fixture origins. The user’s .env, MongoDB, Redis and running web/API processes are not used. The local Ollama service is shared. Stop with Ctrl+C to discard this session's temporary directory. An ungraceful process kill may leave temporary files.
+
+Use the matching URL and requirement from the terminal. The planted defects are a missing Reset password phrase on the login page and a receipt image returning HTTP 500 on checkout. No credentials, purchases or real transactions are required.
 
 ## Verification
 
-Run `pnpm build` before standalone browser tests. Set TEST_MONGO_URI to a disposable loopback MongoDB instance in the test environment. The platform test creates and drops a random database. Without TEST_MONGO_URI the platform test skips. Run `pnpm check` for URL policy tests, full strict types, lint, build and Vitest. The graph test requires LangGraph and uses fixture inference by default.
+```sh
+pnpm check:local
+```
 
-For live inference, set GHOSTQA_TEST_QWEN=1 in the test environment and run `pnpm exec vitest run tests/graph.test.ts --reporter=verbose`. This selects local qwen2.5:3b. The BrowserEngine is a fixture in both modes. See [the handoff](HANDOFF.md) for measured results and outstanding integration work.
+This command uses fresh service ports, temporary databases and a private evidence directory. It runs pnpm check with TEST_MONGO_URI, TEST_REDIS_URL and GHOSTQA_TEST_QWEN=1. Tests include real Chromium, Redis, MongoDB, LangGraph and Qwen. Ordinary pnpm check without these settings skips platform, run-ownership, queue and full-flow tests, and uses fixture inference for the graph smoke test. CI supplies MongoDB but does not provision Qwen or Redis.
 
-## Three-minute demo
+Useful targeted commands are `pnpm test:scope`, `pnpm typecheck`, `pnpm exec vitest run tests/browser.test.ts` and `pnpm build`. The committed lockfile is for the existing workspace only. A fresh checkout needs matching dependencies and a compatible Playwright browser.
 
-- **0:00–0:45** Register, add an owned project and show exact allowed origins. Edit the requirements with a line such as `Expect text https://example.org/ :: Welcome`, using the real owned page and its documented requirement.
-- **0:45–1:30** Show the ownership and metadata rejection tests. Explain the planner's fixed actions, observed locators and approval gate.
-- **1:30–2:15** With Developer 2 connected, start a run and show the actual events and site map. Otherwise show the platform test and identify its run service as a fixture.
-- **2:15–3:00** Open a real finding and its generated Playwright spec only if available. Otherwise run the reporter tests and explain the synthetic evidence, deduplication and HTML, JSON and PDF checks. Report only measured results.
+## Optional separate processes
 
-For a dependency-free policy check on Node 24+, run `node --test tests/origins.node.ts`. See [Developer 2 handoff](HANDOFF.md) for the integration acceptance checks.
+Use a dedicated development environment with a private unused database, Redis instance, artifact folder and ports. Copy .env.example only when no .env already exists. Generate a random JWT_SECRET of at least 32 bytes, for example with `node -p "require('node:crypto').randomBytes(48).toString('hex')"`. Set MONGO_URI and the same REDIS_URL, GHOSTQA_NAMESPACE and absolute canonical GHOSTQA_ARTIFACTS for API and worker. Redis must be unauthenticated on 127.0.0.1 with no DB path. Keep this development stack isolated.
+
+For the fixed fixture ports set NODE_ENV=development, ALLOW_LOCALHOST=true and GHOSTQA_TEST_ORIGINS=http://127.0.0.1:4310,http://127.0.0.1:4311. Only use origins you control and are permitted to test. The operator list is empty by default. In separate terminals use `pnpm sites`, `pnpm api`, `pnpm worker`, `pnpm web`. These fixed defaults require available ports 4310, 4311, 4000 and 5173. The Vite proxy targets API port 4000. The matching login requirements are in demo-websites/expected.json. For the current machine prefer pnpm demo to avoid port conflicts.
+
+The existing Compose definition covers MongoDB and Redis only. It uses fixed default service ports and a persistent Mongo volume. Do not start it over an existing installation. On a separately provisioned system with images already cached, use `docker compose up --pull never -d`. Compose and hosted CI remain unverified.
+
+## BullMQ and Redis
+
+The worker package declares bullmq ^5.81.6. The pnpm lockfile resolves 5.81.6 from the npm registry (https://registry.npmjs.org/). It is installed here. No optional queue switch or Redis-list fallback remains. In a fully cached environment, the reproducible install command is `pnpm install --offline --frozen-lockfile --ignore-scripts`. A fresh machine without cached packages requires provisioning separately.
+
+The API and worker must share MONGO_URI, REDIS_URL, GHOSTQA_NAMESPACE, GHOSTQA_TEST_ORIGINS and the private canonical GHOSTQA_ARTIFACTS path. GHOSTQA_NAMESPACE must contain lowercase letters, digits or hyphens only. Jobs use BullMQ. The existing redis-cli executable handles ID-only notifications. MongoDB is authoritative for ownership, status and report details. The isolated demo supplies all settings automatically.
+
+Run `pnpm check:local` to exercise the real queue. The queue test starts its own workers, stops them gracefully and force-terminates one of its own workers to test lock expiry. Allow time for BullMQ's stalled-job check. Do not point the tests at a production database or Redis server.

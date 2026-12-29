@@ -1,3 +1,7 @@
+# Decisions by milestone
+
+Developer 1 notes below record the original state. See HANDOFF.md for current integration status.
+
 # Integration and safety decisions
 
 - Developer 1 copied the supplied shared declarations verbatim. Zod exports are additive. The Node-only origin helper is a separate subpath so the web app never bundles DNS or net.
@@ -13,3 +17,5 @@
 - Reuse API authentication by extracting authenticate for sockets. Mount runs and sockets in server.ts; PORT allows isolated launches. Require explicit operator GHOSTQA_TEST_ORIGINS in both API and worker. Use canonical private artifact directories and single-component filenames with no-follow open.
 - Register testing evidence and history inside existing Run.tsx. Extend the existing authenticated API module for binary evidence and use polling to reconcile persisted socket history. No separate login or report model.
 - Integration uses an isolated MongoDB, Redis and artifact root, a separate worker, the real test UI, Qwen and static Chromium. Executable script pages become inconclusive. Added demos to strict TypeScript. No automatic approval of interactions.
+- Superseding the initial transport decision after explicit BullMQ approval, the only job transport is now the installed bullmq 5.81.6 package. Redis CLI continues to relay opaque notifications. Preserve cancellation as a terminal domain state, propagate genuine failures to BullMQ and fail lost active jobs on redelivery without repeating actions.
+- Add a temporary launcher and pnpm scripts for reproducible verification. Existing user services and .env stay untouched. SETUP and HANDOFF supersede earlier milestone status.

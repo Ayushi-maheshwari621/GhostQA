@@ -5,11 +5,15 @@ import {runPipeline} from "../graph"
 import {createBrowserEngine} from "../browser"
 import {scrub} from "../browser/transport"
 import {Runs,runDir} from "./store"
-import {consume,publish,subscribe} from "./transport"
+import {type Outcome,consume,publish,subscribe} from "./transport"
 
-export async function work(key:string,shutdown:AbortSignal){
+export async function work(key:string,shutdown:AbortSignal):Promise<Outcome>{
  const job=await Runs.findOneAndUpdate({_id:key,status:"queued"},{$set:{status:"running"}},{returnDocument:"after"})
- if(!job)return
+ if(!job){
+   const row=await Runs.findById(key,"status").lean()
+   if(row?.status==="cancelled"||row?.status==="completed")return row.status
+   throw Error("Run not claimable")
+ }
  const cancel=new AbortController()
  const signal=AbortSignal.any([cancel.signal,shutdown,AbortSignal.timeout(600000)])
  const stop=subscribe("cancel",id=>{if(key===id)cancel.abort()})
@@ -38,11 +42,14 @@ export async function work(key:string,shutdown:AbortSignal){
   signal.throwIfAborted()
   // Exclude arbitrary page text from durable records.
   for(const page of summary.siteMap.pages)page.visibleText=""
-  await Runs.updateOne({_id:key,status:"running"},{$set:{status:"completed",summary}})
+  const saved=await Runs.updateOne({_id:key,status:"running"},{$set:{status:"completed",summary}})
+  if(!saved.modifiedCount)throw Error("Run stopped")
+  return "completed"
  }catch{
   await pending
   const updated=await Runs.updateOne({_id:key,status:"running"},{$set:{status:"failed"}})
-  if(updated.modifiedCount)console.warn(JSON.stringify({event:"run_stopped",runId:key}))
+  if(!updated.modifiedCount&&await Runs.exists({_id:key,status:"cancelled"}))return "cancelled"
+  throw Error("Pipeline failed")
  }finally{clearInterval(poll);stop()}
 }
 export async function worker(signal:AbortSignal){

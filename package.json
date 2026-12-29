@@ -4,14 +4,18 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "lint": "eslint apps packages tests",
+    "lint": "eslint apps packages tests demo-websites",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "api": "node --env-file=.env --import tsx apps/api/src/server.ts",
     "web": "vite apps/web",
     "build": "vite build apps/web",
     "check": "pnpm test:scope && pnpm typecheck && pnpm lint && pnpm build && pnpm test",
-    "test:scope": "node --test tests/origins.node.ts"
+    "test:scope": "node --test tests/origins.node.ts",
+    "demo": "pnpm build && node --import tsx demo-websites/local.ts",
+    "check:local": "node --import tsx demo-websites/local.ts check",
+    "worker": "node --env-file=.env --import tsx apps/worker/src/queue/index.ts",
+    "sites": "node --import tsx demo-websites/index.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

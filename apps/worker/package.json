@@ -5,9 +5,10 @@
   "dependencies": {
     "@ghostqa/contracts": "workspace:*",
     "@ghostqa/llm": "workspace:*",
-    "@langchain/langgraph": "^1",
     "@langchain/core": "^1",
-    "zod": "^4.4.3",
-    "playwright": "^1.60"
+    "@langchain/langgraph": "^1",
+    "bullmq": "^5.81.6",
+    "playwright": "^1.60",
+    "zod": "^4.4.3"
   }
 }

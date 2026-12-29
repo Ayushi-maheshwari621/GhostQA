@@ -38,7 +38,7 @@ async function address(server:Server){
  if(!addr||typeof addr==="string")throw Error()
  return "http://127.0.0.1:"+addr.port
 }
-it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.GHOSTQA_TEST_QWEN!=="1")("runs Chromium UI through Redis worker and local Qwen to real evidence",async()=>{
+it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.GHOSTQA_TEST_QWEN!=="1")("runs Chromium UI through BullMQ worker and local Qwen to real evidence",async()=>{
  const mongo=new URL(process.env.TEST_MONGO_URI!)
  const redis=new URL(process.env.TEST_REDIS_URL!)
  if([mongo,redis].some(u=>u.hostname!=="127.0.0.1"))throw Error("Loopback test services required")
@@ -48,7 +48,7 @@ it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.
  const site=demo().listen(0,"127.0.0.1")
  const base=await address(site)
  const env={NODE_ENV:"development",ALLOW_LOCALHOST:"true",JWT_SECRET:randomUUID(),MONGO_URI:mongo.href,
-  REDIS_URL:redis.href,GHOSTQA_NAMESPACE:randomUUID(),GHOSTQA_QUEUE:"local-redis",GHOSTQA_ARTIFACTS:dir,
+  REDIS_URL:redis.href,GHOSTQA_NAMESPACE:randomUUID(),GHOSTQA_ARTIFACTS:dir,
   GHOSTQA_TEST_ORIGINS:base,OLLAMA_MODEL:"qwen2.5:3b"}
  for(const [k,v] of Object.entries(env))vi.stubEnv(k,v)
  const {routes}=await import("../apps/api/src/runs")
@@ -84,6 +84,14 @@ it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.
   const {runId}=await (await created).json()
   expect(await joinAsOther(origin,runId)).toBe(false)
   await page.getByText(/Report · 2 findings/).waitFor({timeout:140000})
+  const {jobQueue}=await import("../apps/worker/src/queue/transport")
+  const queue=jobQueue()
+  try {
+    await vi.waitFor(async()=>expect(await queue.getJobState(runId)).toBe("completed"),{timeout:5000})
+    const job=await queue.getJob(runId)
+    expect(job?.returnvalue).toBe("completed")
+    expect(job?.attemptsStarted).toBe(1)
+  } finally { await queue.close() }
   expect(live).toBe(true)
   await page.getByText(/Site map · 2 pages/).waitFor()
   await page.getByText(/medium · .*reproduced/).first().click()
