@@ -1,0 +1,8 @@
+{
+  "buggy": "http://127.0.0.1:4310/",
+  "instructions": "Expect text http://127.0.0.1:4310/ :: Reset password",
+  "findings": ["Login lacks required Reset password text", "Checkout receipt image returns HTTP 500"],
+  "clean": "http://127.0.0.1:4311/",
+  "cleanInstructions": "Expect text http://127.0.0.1:4311/ :: Reset password",
+  "cleanFindings": []
+}
