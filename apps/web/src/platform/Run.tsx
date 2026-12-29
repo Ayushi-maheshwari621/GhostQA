@@ -1,9 +1,10 @@
+import { History, Details, Evidence } from "../testing/Evidence"
 import { useEffect, useState } from "react"
 import { z } from "zod"
 import { RunEventSchema, RunSummarySchema, BugReportSchema, type RunEvent, type RunSummary, type BugReport } from "@ghostqa/contracts"
 import { api } from "./api"
 const runId = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)
-const run = z.object({ status: z.string().optional(), summary: RunSummarySchema.nullish() })
+const run = z.object({ events: z.array(RunEventSchema).optional(), status: z.string().optional(), summary: RunSummarySchema.nullish() })
 interface Socket {
   on: (key: string, fn: (data: unknown) => void) => void
   emit: (key: string, id: string) => void
@@ -41,6 +42,7 @@ export function Run({ project }: { project: string }) {
         const result = run.parse(data)
         const completed = result.summary ?? RunSummarySchema.safeParse(data).data
         if (!active) return
+        if (result.events) log(result.events.filter(e => e.runId === id))
         update(result.status ?? (completed ? "completed" : "running"))
         if (completed) { show(completed); report(completed.bugs) }
         if (completed || ["finished", "completed", "failed", "cancelled", "canceled"].includes(result.status ?? "")) {
@@ -60,7 +62,7 @@ export function Run({ project }: { project: string }) {
       connection.on("connect_error", () => live(true))
       connection.on("run:event", raw => {
         const event = RunEventSchema.safeParse(raw).data
-        if (active && event?.runId === id) log(prev => [...prev.slice(-199), event])
+        if (active && event?.runId === id) log(prev => prev.some(e=>e.at===event.at && e.agent===event.agent && e.message===event.message) ? prev : [...prev.slice(-249), event])
       })
     }).catch(() => { if (active) live(true) })
     return () => { active = false; clearTimeout(timer); socket?.disconnect() }
@@ -73,7 +75,7 @@ export function Run({ project }: { project: string }) {
         const next = z.object({ runId }).parse(await api("runs", "POST", { projectId: project }))
         sessionStorage.setItem(key, next.runId); set(next.runId); show(undefined); report([]); log([]); update("queued")
       }
-    } catch { warn("Run request failed. The runs API must be connected.") }
+    } catch (err) { warn(err instanceof Error ? err.message : "Run request failed") }
     finally { wait(false) }
   }
   const running = ["running", "queued", "pending", "started"].includes(status.toLowerCase())
@@ -81,10 +83,14 @@ export function Run({ project }: { project: string }) {
     <button disabled={busy || running} onClick={() => action()}>{busy ? "Working…" : "Start run"}</button>
     {id && <button disabled={busy} className="quiet" onClick={() => action(true)} hidden={!running}>Cancel run</button>}
     {error && <p role="alert">{error} {id && <button onClick={() => { warn(""); refresh(n => n + 1) }}>Retry</button>}</p>}
+    <History project={project} id={id} status={status} pick={value=>{
+      sessionStorage.setItem(key,value); set(value);update("");show(undefined);report([]);log([]);warn("")
+    }}/>
     {id && <><p>{id} · {status || "Loading…"}</p>
       <h3>Agent timeline</h3>{offline && <p>Live feed unavailable. Checking run status over HTTP.</p>}
       {!events.length && <p>No events received yet.</p>}
       <ol aria-live="polite">{events.map((e, i) => <li key={i}><small>{e.at} / {e.agent} / {e.type}</small> {e.message}</li>)}</ol>
+      <Details key={id} id={id} events={events} summary={summary}/>
       {summary && <details open><summary>Site map · {summary.siteMap.pages.length} pages</summary>
         {summary.siteMap.pages.map((p, i) => <div key={i}><b>{p.title}</b> {p.url}
           {summary.siteMap.edges.filter(e => e.from === p.url).map((e, j) => <div key={j}>↳ {e.to}</div>)}</div>)}
@@ -94,8 +100,7 @@ export function Run({ project }: { project: string }) {
       {bugs.map(b => <details key={b.id}><summary>{b.severity} · {b.title} · {b.verdict}</summary>
         <p>{b.url}</p><pre className="whitespace-pre-wrap">{JSON.stringify(b.reproductionSteps, null, 2)}</pre>
         <p>Expected {b.expected}</p><p>Observed {b.actual}</p>
-        {b.screenshots.map(s => <div key={s}>Screenshot · {s}</div>)}<p>Spec · {b.specPath ?? "Unavailable"}</p></details>)}
-      {!!bugs.length && <a download="report.json" href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(bugs, null, 2))}>Save JSON</a>}
+        <Evidence id={id} bug={b}/></details>)}
     </>}
   </section>
 }

@@ -3,3 +3,4 @@
 2. Implement guarded static Chromium engine and verification Next: queue. Gap: site JavaScript disabled. Check: 3 browser tests passed.
 3. Add persistent worker and explicit Redis development transport Next: API. Gap: BullMQ not installed. Check: isolated Redis queue and cancel passed.
 4. Register authenticated runs sockets and artifact delivery Next: testing UI. Gap: live socket verification pending. Check: isolated API ownership test passed.
+5. Integrate run history scenarios and authenticated evidence viewer Next: E2E. Gap: UI runtime check pending. Check: web lint typecheck and build passed.
