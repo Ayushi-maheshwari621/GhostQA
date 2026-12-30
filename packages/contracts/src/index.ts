@@ -24,13 +24,13 @@ export interface BugReport { id: string; runId: string; scenarioId: string; titl
 export interface RunEvent { runId: string; at: string; agent: "supervisor" | "explorer" | "planner" | "executor" | "detector" | "verifier" | "reporter"; type: "started" | "progress" | "finished" | "error"; message: string; data?: unknown }
 export type Emit = (event: RunEvent) => void;
 export interface RunSummary { siteMap: SiteMap; scenarios: TestScenario[]; results: TestResult[]; bugs: BugReport[] }
-// Implemented by Developer 2
+// Browser operations available to the pipeline.
 export interface BrowserEngine {
   explore(config: RunConfig, emit: Emit): Promise<SiteMap>;
   execute(scenario: TestScenario, config: RunConfig, emit: Emit): Promise<TestResult>;
   verify(scenario: TestScenario, config: RunConfig, emit: Emit): Promise<Verification>;
   writeSpec(scenario: TestScenario, config: RunConfig): Promise<string>;
 }
-// Implemented by Developer 1
+// Entry point for a cancellable test run.
 export type RunPipeline = (config: RunConfig, engine: BrowserEngine, emit: Emit, signal: AbortSignal) => Promise<RunSummary>;
 export * from "./schemas"

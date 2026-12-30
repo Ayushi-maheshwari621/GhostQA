@@ -77,4 +77,4 @@ Use only sites you have permission to test. Localhost requires both development 
 
 This version checks static HTML and selected image responses. It does not evaluate JavaScript applications, authenticated user journeys or completed form submissions. A clean report covers only the scenarios executed. Public deployment and real-domain verification remain unverified.
 
-[Setup](SETUP.md) · [Deployment and recovery](DEPLOYMENT.md) · [Design decisions](DECISIONS.md) · [Verification history](HANDOFF.md)
+[Setup](SETUP.md) · [Deployment and recovery](DEPLOYMENT.md) · [Design decisions](DECISIONS.md) · [Verification history](VERIFICATION.md)

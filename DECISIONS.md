@@ -1,28 +1,27 @@
-# Decisions by milestone
+# GhostQA design decisions
 
-Developer 1 notes below record the original state. See HANDOFF.md for current integration status.
+## What the model controls
 
-## Local demo corrections
+GhostQA builds checks from observed pages, form attributes and explicit public text expectations. Local Qwen ranks up to 30 candidates by index. It receives predefined check descriptions and page numbers. Raw site text, locators and owner prose stay out of the prompt. Zod validates the ranking before the planner applies it.
 
-- Only public text expectations enter planning. Ranking uses predefined descriptions and numeric page indexes. This supersedes the older free-prose behavior below.
-- The owner selects skipped cases from a completed run. The API validates ownership and scope, then derives action hashes from stored scenarios. The worker consumes each matching grant once during planning and execution, with up to three rechecks on failure. No grant travels in the queue payload. Forms stay sandboxed. Tab replaces Enter because the sandbox itself reports submission attempts as console errors.
-- Include the implicit start navigation in reports. Prefer the shortest reproducer for duplicate network failures. Require matching observations on replay. Omit replay files for sensitive findings.
-- Shared TypeScript declarations are unchanged.
+## Where permissions are enforced
 
-# Integration and safety decisions
+The API authenticates the account and checks project ownership. Socket.IO checks run ownership when a client joins a room. In production, the API and worker also require account-specific grants and DNS proof for every enabled origin.
 
-- Developer 1 copied the supplied shared declarations verbatim. Zod exports are additive. The Node-only origin helper is a separate subpath so the web app never bundles DNS or net.
-- Use qwen2.5:3b by default for CPU memory constraints. The local model ranks up to 30 fixed checks using indexes. It receives owner requirements and candidate descriptions, never page text, URLs, labels or locators from the crawl. Free prose guides prioritization. Only explicit lines of the form `Expect text <absolute URL> :: <text>` create content assertions. Required fields and email types supply field cases. Because the contract lacks a native validity assertion, malformed submissions check for browser errors only. All interactions require approval. Consider a future constraint-validity assertion and explicit form associations.
-- The API checks JWT ownership for projects. The UI asks owners to attest permission. Domain control is not independently proven. Add server-side domain challenge verification before exposing the service to untrusted users. Never pass client-supplied artifact paths, approval flags or origins to the queue. Use an isolated trusted directory per run, no symlinks and fresh project data from getOwnedProject.
-- Developer 2 imports requireAuth and getOwnedProject from apps/api/src/index.ts. Use createApp's integration callback before its 404 handler. Authenticate the socket handshake via auth.token and verify run ownership on every run:join. The web client expects the same-origin Socket.IO client script, a run ID string, status and optional summary or a direct RunSummary, plus an array or {bugs} for findings. Screenshot and spec paths are displayed as text pending owner-authorized artifact endpoints.
-- The shared BrowserEngine has no request interception or cancellation channel. The graph accepts the exact RunPipeline signature but fails closed at runtime unless the engine also exposes withPolicy as defined in apps/worker/src/graph/control.ts. This is a proposed local adapter boundary requiring coordination. It must bind the supplied signal before opening contexts, close them on abort and call authorize for every navigation, redirect hop, popup, frame and subresource before network access. Pin connections to returned addresses while preserving host and TLS checks. Disable bypasses including uncontrolled service workers, WebSockets and downloads. A returned map check cannot prevent network access. A plain BrowserEngine cannot run safely here. The adapter's real enforcement remains unverified.
-- Use read-only exploration within maxDepth and maxPages. Execute only approved actions and always serialize locator and value data safely when writing Playwright specs. Never evaluate strings from a model or page. The reporter accepts one evidence entry per verification attempt and requires the original assertion to fail again. Severity uses medium for reproduced and low for intermittent until product impact data is available. Report exports are worker-side files.
-- The platform test's HTTP run responses and socket join are test-only fixtures. No production run routes, sockets, browser automation, queue or demo sites were implemented in Developer 2's place. Memory, seeded evaluation and fine-tuning remain gated on a reliable integrated demo.
-- Developer 2 starts at 8662e59. Keep the shared declarations, graph adapter and platform UI. BullMQ is absent and new installs are disallowed. Use an explicit local Redis CLI transport for tests.
-- Static QA only. No process-wide sandbox egress proof for active scripts. Chromium sandbox, offline mode, dead proxy, disabled scripts, CSP and route fulfillment isolate a Node GET-only transport with address pinning. No queries, frames, forms, cookies or active resources. Screenshots mask fields and hide body text while retaining nonsensitive headings/buttons. Use a redacted JSON action trace in place of credential-bearing raw network snapshots. No automatic selector healing.
-- Queue storage uses existing root Mongoose. Worker and API use Redis CLI for ID-only pub/sub. BullMQ is loaded dynamically by default. Only NODE_ENV=development and GHOSTQA_QUEUE=local-redis select the Redis list fallback. No implicit fallback on missing BullMQ.
-- Reuse API authentication by extracting authenticate for sockets. Mount runs and sockets in server.ts; PORT allows isolated launches. Require explicit operator GHOSTQA_TEST_ORIGINS in both API and worker. Use canonical private artifact directories and single-component filenames with no-follow open.
-- Register testing evidence and history inside existing Run.tsx. Extend the existing authenticated API module for binary evidence and use polling to reconcile persisted socket history. No separate login or report model.
-- Integration uses an isolated MongoDB, Redis and artifact root, a separate worker, the real test UI, Qwen and static Chromium. Executable script pages become inconclusive. Added demos to strict TypeScript. No automatic approval of interactions.
-- Superseding the initial transport decision after explicit BullMQ approval, the only job transport is now the installed bullmq 5.81.6 package. Redis CLI continues to relay opaque notifications. Preserve cancellation as a terminal domain state, propagate genuine failures to BullMQ and fail lost active jobs on redelivery without repeating actions.
-- Add a temporary launcher and pnpm scripts for reproducible verification. Existing user services and .env stay untouched. SETUP and HANDOFF supersede earlier milestone status.
+The browser adapter binds the cancellation signal and origin policy before exploration. The GET transport checks destinations before connecting, pins approved addresses and repeats the check at each redirect. The Node-only origin helpers live outside the browser bundle.
+
+## Why interactions need review
+
+The owner selects skipped checks from a completed run. The API derives action hashes from stored scenarios. On the next run the worker checks the project scope and matches each selection to its original URL, locator, value and key. A changed action stays blocked.
+
+The demo uses Tab to move focus away from a field. Pressing Enter can trigger a sandbox error because form submission is disabled. The field checks measure browser errors on blur and make no claim about server-side validation.
+
+## How findings are confirmed
+
+The worker repeats a failed scenario three times. The reporter compares the assertion and observed failure across attempts. Reports include the initial navigation. When multiple checks see the same failed request, the shortest reproduction sequence takes precedence. Sensitive findings omit replay files.
+
+## What happens after a crash
+
+BullMQ carries only a run ID. MongoDB stores the run state, approvals and event history. The worker can restore a missing queued job. Once execution has started, a lost worker causes the run to fail without repeating potentially sensitive actions. HTTP polling recovers persisted events when live delivery fails.
+
+See [verification](VERIFICATION.md) for test coverage and [operations](DEPLOYMENT.md) for configuration.
