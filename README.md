@@ -1,6 +1,6 @@
 # GhostQA
 
-**[Explore the interactive replay](https://wispy-frost-e7d6.ayushimaheshwari9494.workers.dev/)** · **[Watch the two-minute walkthrough](https://raw.githubusercontent.com/Ayushi-maheshwari621/GhostQA/main/docs/GhostQA.webm)**
+**[Explore the interactive replay](https://ghostqa.ayushimaheshwari9494.workers.dev/)** · **[Watch the two-minute walkthrough](https://raw.githubusercontent.com/Ayushi-maheshwari621/GhostQA/main/docs/GhostQA.webm)**
 
 Compare four recorded runs without a login. To view the replay offline, [download the project ZIP](https://github.com/Ayushi-maheshwari621/GhostQA/archive/refs/heads/main.zip), extract it, and open `docs/index.html` in a browser. To run new checks with Chromium and Qwen, follow the local setup below.
 
