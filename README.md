@@ -1,5 +1,9 @@
 # GhostQA
 
+**[Explore the interactive replay](https://ayushi-maheshwari621.github.io/GhostQA/)** · **[Watch the two-minute walkthrough](https://ayushi-maheshwari621.github.io/GhostQA/#walkthrough)**
+
+The hosted demo lets you compare four recorded runs without a login. To run new checks with Chromium and Qwen, follow the local setup below.
+
 GhostQA tests authorized static websites in Chromium and turns repeatable failures into bug reports. A local Qwen model ranks checks. Playwright runs them, records evidence and repeats failures three times.
 
 **Try the same requirement on two versions of a shop.** One is missing “Reset password” and returns HTTP 500 for a receipt image. The other is a clean control. Comparing the two makes false positives visible.
