@@ -1,8 +1,8 @@
 # GhostQA
 
-**[Explore the interactive replay](https://ayushi-maheshwari621.github.io/GhostQA/)** · **[Watch the two-minute walkthrough](https://ayushi-maheshwari621.github.io/GhostQA/#walkthrough)**
+**[Explore the interactive replay](https://ayushi-maheshwari621.github.io/GhostQA/)** · **[Watch the two-minute walkthrough](https://raw.githubusercontent.com/Ayushi-maheshwari621/GhostQA/main/docs/GhostQA.webm)**
 
-The hosted demo lets you compare four recorded runs without a login. To run new checks with Chromium and Qwen, follow the local setup below.
+Compare four recorded runs without a login. To view the replay offline, [download the project ZIP](https://github.com/Ayushi-maheshwari621/GhostQA/archive/refs/heads/main.zip), extract it, and open `docs/index.html` in a browser. To run new checks with Chromium and Qwen, follow the local setup below.
 
 GhostQA tests authorized static websites in Chromium and turns repeatable failures into bug reports. A local Qwen model ranks checks. Playwright runs them, records evidence and repeats failures three times.
 
