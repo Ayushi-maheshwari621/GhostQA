@@ -2,7 +2,7 @@ import type {Server as HttpServer} from "node:http"
 import {Server} from "socket.io"
 import {RunEventSchema} from "@ghostqa/contracts"
 import {authenticate} from "../index"
-import {Runs,id} from "../../../worker/src/queue/store"
+import {accessible,Runs,id} from "../../../worker/src/queue/store"
 import {subscribe} from "../../../worker/src/queue/transport"
 
 export function attachSockets(server:HttpServer){
@@ -21,7 +21,7 @@ export function attachSockets(server:HttpServer){
      const key=id.safeParse(raw).data
      let allowed=false
      try{
-       if(key && await Runs.exists({_id:key,owner:userId}) && socket.connected && expires>Date.now()){
+       if(key && await Runs.exists({_id:key,...accessible(userId)}) && socket.connected && expires>Date.now()){
          await socket.join("run:"+key)
          allowed=true
        }

@@ -2,6 +2,13 @@
 
 Developer 1 notes below record the original state. See HANDOFF.md for current integration status.
 
+## Local demo corrections
+
+- Only public text expectations enter planning. Ranking uses predefined descriptions and numeric page indexes. This supersedes the older free-prose behavior below.
+- The owner selects skipped cases from a completed run. The API validates ownership and scope, then derives action hashes from stored scenarios. The worker consumes each matching grant once during planning and execution, with up to three rechecks on failure. No grant travels in the queue payload. Forms stay sandboxed. Tab replaces Enter because the sandbox itself reports submission attempts as console errors.
+- Include the implicit start navigation in reports. Prefer the shortest reproducer for duplicate network failures. Require matching observations on replay. Omit replay files for sensitive findings.
+- Shared TypeScript declarations are unchanged.
+
 # Integration and safety decisions
 
 - Developer 1 copied the supplied shared declarations verbatim. Zod exports are additive. The Node-only origin helper is a separate subpath so the web app never bundles DNS or net.

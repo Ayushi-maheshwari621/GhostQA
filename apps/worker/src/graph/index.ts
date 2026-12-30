@@ -1,14 +1,14 @@
 import { Annotation, StateGraph, START, END } from "@langchain/langgraph"
 import { RunnableLambda } from "@langchain/core/runnables"
-import type { RunPipeline } from "@ghostqa/contracts"
+import type { RunPipeline, TestScenario } from "@ghostqa/contracts"
 import { Ollama } from "@ghostqa/llm"
 import { report } from "../agents/reporter"
 import { stages, sequence } from "./stages"
 export type { ScopedEngine, BrowserPolicy } from "./control"
 
 const State = Annotation.Root({ index: Annotation<number>() })
-export const runPipeline: RunPipeline = async (config, engine, emit, signal) => {
-  const run = stages(config, engine, emit, signal, new Ollama(), report)
+export const pipelineForReview = (approved:(c:TestScenario)=>boolean):RunPipeline => async (config, engine, emit, signal) => {
+  const run = stages(config, engine, emit, signal, new Ollama(), report, approved)
   const worker = RunnableLambda.from(async ({ index }: typeof State.State) => {
     await run.step(index)
     return { index: index + 1 }
@@ -28,3 +28,4 @@ export const runPipeline: RunPipeline = async (config, engine, emit, signal) => 
     return summary
   } catch (err) { run.event("supervisor", "error", signal.aborted ? "Cancelled" : "Run failed"); throw err }
 }
+export const runPipeline = pipelineForReview(() => false)

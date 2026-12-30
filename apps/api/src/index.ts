@@ -1,3 +1,4 @@
+import {permitted,replaceGrants} from "../../ownership"
 import express, { type RequestHandler, type ErrorRequestHandler } from "express"
 import mongoose, { Schema } from "mongoose"
 import bcrypt from "bcryptjs"
@@ -10,6 +11,17 @@ const id = z.string().regex(/^[a-f0-9]{24}$/)
 const credentials = z.strictObject({ email: z.email().max(254).toLowerCase(), password: z.string().min(10).refine(p => Buffer.byteLength(p) <= 72) })
 const project = z.strictObject({ name: z.string().trim().min(1).max(100), baseUrl: z.url({ protocol: /^https?$/ }).max(2048), allowedOrigins: z.array(z.url({ protocol: /^https?$/ }).max(2048)).min(1).max(10), instructions: z.string().max(4000).default("") })
 const Users = mongoose.model("User", new Schema({ email: { type: String, required: true, unique: true }, hash: { type: String, required: true } }))
+export async function setOrigins(input:unknown){
+  const {email,origins}=z.strictObject({email:credentials.shape.email,origins:z.array(z.string()).max(10)}).parse(input)
+  const user=await Users.findOne({email},"_id")
+  if(!user)throw Error("Unknown account")
+  return replaceGrants(user.id,origins)
+}
+export async function provision(input:unknown){
+  const {email,password}=credentials.parse(input)
+  await Users.init()
+  await Users.create({email,hash:await bcrypt.hash(password,12)})
+}
 const Projects = mongoose.model("Project", new Schema({ owner: { type: String, index: true, required: true }, name: String, baseUrl: String, allowedOrigins: [String], instructions: String }, { timestamps: true }))
 function secret() { return z.string().min(32).parse(process.env.JWT_SECRET) }
 export function authenticate(token: string) {
@@ -31,19 +43,34 @@ export async function getOwnedProject(projectId: string, userId: string) {
   const { baseUrl, allowedOrigins, instructions } = project.parse({ name: doc.name, baseUrl: doc.baseUrl, allowedOrigins: doc.allowedOrigins, instructions: doc.instructions })
   return { id: projectId, baseUrl, allowedOrigins, instructions }
 }
-const attempts = new Map<string, number>()
-setInterval(() => attempts.clear(), 60000).unref()
+const Buckets=mongoose.model("AuthBucket",new Schema({
+  _id:String,hits:Number,expires:{type:Date,expires:0}
+}))
+export async function allowLogin(ip:string,now=Date.now()){
+  const minute=Math.floor(now/60000)
+  const result=await Buckets.findOneAndUpdate({_id:minute+"-"+ip},
+    {$inc:{hits:1},$setOnInsert:{expires:new Date((minute+2)*60000)}},
+    {upsert:true,returnDocument:"after"})
+  return result.hits!<=30
+}
 export function createApp(integrate?: (app: express.Express) => void) {
   secret()
   const app = express()
   app.disable("x-powered-by")
+  app.use((req,res,next)=>{
+    res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY",
+      "Content-Security-Policy":"default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' blob:; connect-src 'self'"})
+    if(req.path.startsWith("/api/"))res.set("Cache-Control","no-store")
+    next()
+  })
   app.use(express.json({ limit: "32kb" }))
   for (const mode of ["register", "login"]) {
     app.post("/api/auth/" + mode, async (req, res) => {
+      if(mode==="register" && process.env.NODE_ENV==="production"){
+        res.status(403).json({error:"Registration disabled. Contact the operator."});return
+      }
       const ip = req.ip ?? "unknown"
-      const count = (attempts.get(ip) ?? 0) + 1
-      attempts.set(ip, count)
-      if (count > 30) { res.status(429).json({ error: "Try again in a minute" }); return }
+      if (!await allowLogin(ip)) { res.status(429).json({ error: "Try again in a minute" }); return }
       const { email, password } = credentials.parse(req.body)
       const user = mode === "register" ? await Users.create({ email, hash: await bcrypt.hash(password, 12) }) : await Users.findOne({ email })
       if (!user || (mode === "login" && !await bcrypt.compare(password, user.hash))) { res.status(401).json({ error: "Invalid credentials" }); return }
@@ -56,6 +83,9 @@ export function createApp(integrate?: (app: express.Express) => void) {
   router.get("/", async (req, res) => { res.json((await Projects.find({ owner: req.userId }).sort({ updatedAt: -1 }).lean()).map(view)) })
   const save: RequestHandler = async (req, res) => {
     const data = project.parse(req.body)
+    if(process.env.NODE_ENV==="production" && !await permitted(req.userId!,data.allowedOrigins)){
+      res.status(403).json({error:"Origin grant or DNS verification missing"});return
+    }
     await validateScope(data.baseUrl, data.allowedOrigins)
     const doc = req.method === "POST" ? await Projects.create({ ...data, owner: req.userId }) : await Projects.findOneAndUpdate({ _id: id.parse(req.params.id), owner: req.userId }, { $set: data }, { returnDocument: "after" })
     if (!doc) { res.sendStatus(404); return }

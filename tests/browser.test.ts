@@ -60,3 +60,21 @@ it("rejects cross-port redirects and never executes page scripts",async()=>{
   expect(hits).toBe(0)
  }finally{other.close();await close()}
 },30000)
+
+it("distinguishes form sandbox errors from ordinary field blur",async()=>{
+ const {config,close}=await fixture(demo(true))
+ try{
+  const {session}=await import("../apps/worker/src/browser/session")
+  await session(config,{authorize:url=>authorizeUrl(url,config.allowedOrigins),signal:AbortSignal.timeout(15000)},async({page,go,consoleErrors})=>{
+    await go(config.baseUrl)
+    const field=page.getByTestId("email")
+    await field.fill("invalid-email")
+    await page.keyboard.press("Tab")
+    expect(consoleErrors).toHaveLength(0)
+    const blocked=page.waitForEvent("console",m=>/sandboxed.*allow-forms/i.test(m.text()))
+    await field.press("Enter")
+    await blocked
+    expect(consoleErrors).toHaveLength(1)
+  })
+ }finally{await close()}
+},20000)

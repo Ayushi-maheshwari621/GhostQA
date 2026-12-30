@@ -6,7 +6,7 @@ import { bounded, browser, PipelineError } from "./control"
 
 export type Reporter = (summary: RunSummary, verified: Verification[], config: RunConfig, write: (id: string) => Promise<string>, signal: AbortSignal) => Promise<void>
 export const sequence = ["explorer", "planner", "executor", "detector", "verifier", "reporter"] as const
-export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, signal: AbortSignal, model: Model, report: Reporter) {
+export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, signal: AbortSignal, model: Model, report: Reporter, approved: (c: RunSummary["scenarios"][number]) => boolean = () => false) {
   const config = RunConfigSchema.parse(input)
   Object.freeze(config.allowedOrigins)
   Object.freeze(config)
@@ -33,7 +33,8 @@ export function stages(input: RunConfig, engine: BrowserEngine, emit: Emit, sign
     async executor() {
       for (const c of summary.scenarios) {
         signal.throwIfAborted()
-        if (c.requiresApproval && !config.allowSensitive) { event("executor", "progress", "Skipped pending approval: " + c.id); continue }
+        if (c.requiresApproval && (!config.allowSensitive || !approved(c))) { event("executor", "progress", "Skipped pending approval: " + c.id); continue }
+        if (c.requiresApproval) event("executor","progress","Approved interaction: "+c.id)
         const result = TestResultSchema.parse(await call((e, send) => e.execute(structuredClone(c), config, send)))
         if (result.scenarioId !== c.id) throw new PipelineError("Mismatched result")
         summary.results.push(result)

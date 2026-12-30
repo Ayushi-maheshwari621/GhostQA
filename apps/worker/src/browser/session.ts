@@ -1,3 +1,4 @@
+import {isolatedLaunch} from "./launch"
 import { chromium, type Page } from "playwright"
 import { randomUUID } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
@@ -12,7 +13,7 @@ export async function session<T>(config:RunConfig,parent:BrowserPolicy,fn:(s:{
 })=>Promise<T>){
   return bounded(parent.signal,30000,async signal=>{
     const policy=policyFor(config,{signal,authorize:parent.authorize})
-    const browser=await chromium.launch({chromiumSandbox:true,timeout:8000,args:["--disable-background-networking","--disable-dns-prefetch","--proxy-server=http://127.0.0.1:0","--proxy-bypass-list=<-loopback>"]})
+    const browser=await chromium.launch(isolatedLaunch(8000))
     const close=()=>{void browser.close().catch(()=>undefined)}
     signal.addEventListener("abort",close,{once:true})
     try {

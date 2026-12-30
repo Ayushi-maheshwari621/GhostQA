@@ -18,6 +18,7 @@ function guarded(policy:BrowserPolicy):BrowserEngine {
     try{
       await session(config,policy,async({page,go,shot,networkErrors,consoleErrors,check})=>{
         await go(s.startUrl)
+        if(s.requiresApproval && page.url()!==s.startUrl)throw new Blocked()
         if(await page.locator("script:not([type='application/json']):not([type='application/ld+json']),iframe,object,embed").count())throw new Blocked()
         for(const step of s.steps){
           check()
@@ -47,7 +48,7 @@ function guarded(policy:BrowserPolicy):BrowserEngine {
             case "noConsoleErrors":ok=!consoleErrors.length;break
             case "noFailedRequests":ok=!networkErrors.length;break
           }
-          if(!ok)result.failedAssertions.push({assertion,actual:assertion.type==="noFailedRequests"?networkErrors.map(e=>e.status+" "+e.url).join(", "):"Condition not met: "+assertion.type})
+          if(!ok)result.failedAssertions.push({assertion,actual:assertion.type==="noFailedRequests"?networkErrors.map(e=>e.status+" "+e.url).join(", "):assertion.type==="textContains"?"Required text absent from rendered body":"Condition not met: "+assertion.type})
         }
         result.screenshots.push(await shot())
         result.networkErrors=networkErrors

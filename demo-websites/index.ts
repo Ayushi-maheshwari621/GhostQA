@@ -5,7 +5,7 @@ export function demo(clean = false) {
   return createServer((req,res) => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname
     res.setHeader("Cache-Control","no-store")
-    res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'")
+    res.setHeader("Content-Security-Policy","default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'")
     if(path === "/receipt.svg"){
       res.writeHead(clean ? 200 : 500, {"Content-Type":"image/svg+xml"})
       res.end(clean ? '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><circle cx="30" cy="30" r="24" fill="teal"/></svg>' : "")

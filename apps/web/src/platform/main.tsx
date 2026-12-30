@@ -46,7 +46,7 @@ function Workspace() {
           <label>Project name<input name="name" defaultValue={editing.name} required maxLength={100} /></label>
           <label>Website you own<input name="baseUrl" type="url" defaultValue={editing.baseUrl} required /></label>
           <label>Additional allowed origins · comma separated<input name="origins" defaultValue={editing.allowedOrigins?.filter(o => o !== new URL(editing.baseUrl!).origin).join(", ")} /></label>
-          <label>Requirements<small className="block">Expect text https://example.org/ :: Welcome</small><textarea name="instructions" defaultValue={editing.instructions} maxLength={4000} /></label>
+          <label>Requirements<small className="block">Public labels only. Never enter credentials. Use Expect text https://example.org/ :: Welcome</small><textarea name="instructions" defaultValue={editing.instructions} maxLength={4000} /></label>
           <label><input type="checkbox" required /> I have permission to test these sites.</label>
           <button disabled={busy}>Save</button><button type="button" className="quiet" onClick={() => edit(null)}>Cancel</button></form>}
         {!busy && !error && !projects.length && <article>Add a website you own to start testing.</article>}

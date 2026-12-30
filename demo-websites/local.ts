@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
-import { mkdtemp, realpath, rm, mkdir } from "node:fs/promises"
+import { writeFile, mkdtemp, realpath, rm, mkdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createServer } from "node:net"
@@ -58,16 +58,33 @@ async function main(){
   const uid=randomUUID()
   const env={...process.env,LANGCHAIN_TRACING_V2:"false",LANGSMITH_TRACING:"false",
     TEST_MONGO_URI:mongo,TEST_REDIS_URL:redis,GHOSTQA_TEST_QWEN:"1",
-    REDIS_URL:redis,MONGO_URI:mongo+"/ghostqa",GHOSTQA_ARTIFACTS:join(root,"evidence"),
+    REDIS_PASSWORD:randomUUID(),REDIS_URL:redis,MONGO_URI:mongo+"/ghostqa",GHOSTQA_ARTIFACTS:join(root,"evidence"),
     GHOSTQA_NAMESPACE:uid,JWT_SECRET:randomUUID(),OLLAMA_MODEL:"qwen2.5:3b",
     ALLOW_LOCALHOST:"true"}
   await mkdir(join(root,"db"))
   const db=start("mongod",["--port",String(dbPort),"--bind_ip","127.0.0.1","--dbpath",join(root,"db"),"--logpath",join(root,"mongo.log")],env,true)
-  const cache=start("redis-server",["--bind","127.0.0.1","--port",String(redisPort),"--dir",root,"--save","","--appendonly","no"],env,true)
+  const config=join(root,"redis.conf")
+  await writeFile(config,"requirepass "+env.REDIS_PASSWORD+"\n",{mode:0o600,flag:"wx"})
+  const launchRedis=()=>start("redis-server",[config,"--bind","127.0.0.1","--port",String(redisPort),"--dir",root,"--save","","--appendonly","yes","--appendfsync","everysec","--maxmemory-policy","noeviction"],env,true)
+  let cache=launchRedis()
   await delay(1500)
   quit.signal.throwIfAborted()
   if(!children.has(db)||!children.has(cache))throw Error("Isolated service failed to start")
   if(check){
+    Object.assign(process.env,env)
+    const {jobQueue,enqueue}=await import("../apps/worker/src/queue/transport")
+    const probe=uid.replaceAll("-","").slice(0,24)
+    await enqueue(probe)
+    await shutdown(cache)
+    cache=launchRedis()
+    await delay(1000)
+    if(!children.has(cache))throw Error("Redis restart failed")
+    const queue=jobQueue()
+    try{
+      if(await queue.getJobState(probe)!=="waiting")throw Error("Redis did not restore the waiting job")
+      await queue.remove(probe)
+      console.log("Authenticated Redis restart restored the isolated waiting job")
+    }finally{await queue.close()}
     const child=start(process.platform==="win32"?"pnpm.cmd":"pnpm",["check"],env)
     const [status]=await once(child,"exit")
     if(status!==0)throw Error("Isolated checks failed")

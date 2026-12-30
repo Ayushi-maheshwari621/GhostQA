@@ -25,6 +25,10 @@ it.skipIf(!process.env.TEST_MONGO_URI)("restricts run data, cancellation and art
    const auth=await fetch(base+"auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:randomUUID()})})
    return {Authorization:"Bearer "+(await auth.json()).token}
   }
+  const {allowLogin}=await import("../apps/api/src/index")
+  const burst=await Promise.all(Array.from({length:40},()=>allowLogin("synthetic",120000)))
+  expect(burst.filter(Boolean)).toHaveLength(30)
+  expect(await allowLogin("synthetic",180000)).toBe(true)
   const mine=await register("owner@example.org"),other=await register("other@example.org")
   const owner=await mongoose.connection.collection("users").findOne({email:"owner@example.org"})
   const run=await Runs.create({owner:String(owner!._id),projectId:String(new mongoose.Types.ObjectId()),status:"running"})
@@ -39,6 +43,11 @@ it.skipIf(!process.env.TEST_MONGO_URI)("restricts run data, cancellation and art
   expect((await fetch(url+"/artifacts/report.pdf",{headers:mine})).status).toBe(404)
   expect((await fetch(url+"/artifacts/..%2Freport.json",{headers:mine})).status).toBe(400)
   expect((await fetch(url+"/bugs")).status).toBe(401)
+  await Runs.updateOne({_id:run.id},{$set:{status:"completed",evidenceUntil:new Date(0)}})
+  for(const suffix of ["","/bugs","/artifacts/report.json"]){
+    expect((await fetch(url+suffix,{headers:mine})).status).toBe(404)
+  }
+  expect(await Runs.exists({_id:run.id})).toBeTruthy()
  }finally{
   app.close()
   if(mongoose.connection.name===dbName)await mongoose.connection.dropDatabase()
