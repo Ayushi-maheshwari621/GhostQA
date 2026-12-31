@@ -1,0 +1,55 @@
+.bar a { color: var(--secondary); text-decoration: none; padding: 12px 0 }
+.bar a:hover { color: var(--accent) }
+.bar a span { margin-left: 4px }
+.switches, .switches [role="group"], .tabs, footer { display: flex; align-items: center }
+.switches { flex-wrap: wrap; gap: 16px var(--gap); padding: 0 0 24px; border-bottom: 1px solid var(--line) }
+.switches [role="group"] { gap: 12px; color: var(--secondary) }
+.tabs { gap: 2px; border: 1px solid var(--control); border-radius: 8px; padding: 3px }
+.tabs button { font-weight: 500; color: var(--secondary); background: transparent; min-height: 34px; padding: 6px 14px }
+.tabs button:hover:not(:disabled) { background: var(--hover); color: var(--ink) }
+.tabs button[aria-pressed="true"] { color: var(--ink); background: #34383e }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); padding: 24px 0 }
+.metrics div { padding-left: var(--gap); border-left: 1px solid var(--line) }
+.metrics div:first-child { padding-left: 0; border: none }
+.metrics small { display: block; color: var(--secondary); font-size: 14px }
+.metrics strong { display: block; font: 600 28px/36px var(--body); font-variant-numeric: tabular-nums; margin-top: 4px }
+.metrics span { color: var(--muted); font-size: 20px; font-weight: 400 }
+#explain { border-bottom: 1px solid var(--line); padding-bottom: 20px }
+.comparison { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0,1fr); padding-block: 32px 48px; gap: var(--gap) }
+.comparison section + section { border-left: 1px solid var(--line); padding-left: var(--gap) }
+h2 { margin-bottom: 16px }
+table { width: 100%; border-collapse: collapse; text-align: left; table-layout: fixed }
+th,td { padding: 14px 8px 14px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
+th { font-size: 13px; padding-top: 0; color: var(--muted) }
+tr > :nth-child(2) { color: var(--secondary); width: 22% }
+tr > :last-child { text-align: right; padding-right: 0; width: 90px }
+tbody tr:hover { background: var(--surface) }
+td:first-child { font-weight: 500 }
+td small { display: block }
+details:last-child { border-bottom: 1px solid var(--line) }
+details p { margin: 0 0 12px 20px }
+figure { margin-left: 20px }
+figure img { width: 100% }
+#findings h3 { padding: 18px 0 8px; border-top: 1px solid var(--line) }
+#findings button { margin-top: 16px; padding-left: 0; color: var(--accent) }
+#walkthrough { padding: 32px 0; border-block: 1px solid var(--line); scroll-margin-top: 16px }
+#walkthrough h2 { margin-bottom: 6px }
+video { margin: 20px 0; width: 100%; max-width: 960px; aspect-ratio: 8/5; background: var(--surface) }
+footer { gap: 24px; padding: 24px 0 }
+@media (max-width: 960px) {
+  .switches [role="group"] { flex-direction: column; align-items: start; gap: 8px }
+  .comparison { grid-template-columns: 1fr }
+  .comparison section + section { padding: 0; border: 0 }
+  figure img { max-width: 480px }
+}
+@media (max-width: 680px) {
+  .switches [role="group"], .tabs { width: 100% }
+  .tabs button { flex: 1; padding-inline: 4px; min-height: 44px }
+  .metrics { grid-template-columns: 1fr 1fr; row-gap: 20px }
+  .metrics div:nth-child(3) { border: none; padding: 0 }
+  .comparison { padding: 24px 0 }
+  tr > :nth-child(2) { width: 26% }
+  tr > :last-child { width: 76px }
+  td { font-size: 13px }
+  .outcome { gap: 4px }
+}

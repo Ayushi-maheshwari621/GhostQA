@@ -102,7 +102,7 @@ pnpm check:local
 
 The full suite requires `mongodump` and `mongorestore` in addition to the demo prerequisites. It uses temporary databases, dedicated ports and a private evidence directory. Keep tests separate from production services.
 
-**Last local verification** passed 4 origin-policy tests and 29 Vitest tests across 9 files, with no skips. TypeScript, ESLint and the production web build also passed. The local environment used Node 26.8.1, pnpm 11.25.0, Redis 8.10.1, Playwright 1.66.1, LangGraph 1.8.2 and Qwen 2.5 3B.
+**Last local verification** passed 4 origin-policy tests and 30 Vitest tests across 10 files, with no skips. TypeScript, ESLint and the production web build also passed. The local environment used Node 26.8.1, pnpm 11.25.0, Redis 8.10.1, Playwright 1.66.1, LangGraph 1.8.2 and Qwen 2.5 3B.
 
 | Test | What it verifies |
 | --- | --- |

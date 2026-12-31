@@ -1,8 +1,16 @@
 import { History, Details, Evidence } from "../testing/Evidence"
 import { useEffect, useState } from "react"
 import { z } from "zod"
-import { RunEventSchema, RunSummarySchema, BugReportSchema, type RunEvent, type RunSummary, type BugReport } from "@ghostqa/contracts"
+import { RunEventSchema, RunSummarySchema, BugReportSchema, type Action, type RunEvent, type RunSummary, type BugReport } from "@ghostqa/contracts"
 import { api } from "./api"
+function describe(step: Action) {
+  if (step.type === "navigate") return step.url
+  if (step.type === "press") return JSON.stringify(step.key)
+  const { by, value, name } = step.target
+  const locator = by + " " + JSON.stringify(value) + (name === undefined ? "" : " named " + JSON.stringify(name))
+  return locator + ("value" in step ? " with " + JSON.stringify(step.value) : "")
+}
+
 const runId = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)
 const run = z.object({ events: z.array(RunEventSchema).optional(), status: z.string().optional(), summary: RunSummarySchema.nullish() })
 interface Socket {
@@ -81,37 +89,43 @@ export function Run({ project }: { project: string }) {
     finally { wait(false) }
   }
   const running = ["running", "queued", "pending", "started"].includes(status.toLowerCase())
-  return <section className="mt-4 border-t border-slate-700 pt-4">
+  return <section className="run">
+    <div className="tools">
     <button disabled={busy || running} onClick={() => action()}>{busy ? "Working…" : "Start run"}</button>
     {id && <button disabled={busy} className="quiet" onClick={() => action(true)} hidden={!running}>Cancel run</button>}
+    </div>
     {error && <p role="alert">{error} {id && <button onClick={() => { warn(""); refresh(n => n + 1) }}>Retry</button>}</p>}
     <History project={project} id={id} status={status} pick={value=>{
       select([]); sessionStorage.setItem(key,value); set(value);update("");show(undefined);report([]);log([]);warn("")
     }}/>
-    {id && <><p>{id} · {status || "Loading…"}</p>
+    {id && <><p className="identifier">{id} · {status || "Loading…"}</p>
+      {summary && <p className="totals">{summary.scenarios.length} planned · {summary.results.length} executed · {summary.results.filter(r => r.status === "failed").length} failed</p>}
       <h3>Agent timeline</h3>{offline && <p>Live feed unavailable. Checking run status over HTTP.</p>}
       {!events.length && <p>No events received yet.</p>}
-      <ol aria-live="polite">{events.map((e, i) => <li key={i}><small>{e.at} / {e.agent} / {e.type}</small> {e.message}</li>)}</ol>
+      <ol className="timeline" aria-live="polite" tabIndex={0}>{events.map((e, i) => <li key={i}><time dateTime={e.at} title={e.at}>{e.at.slice(11,19)} UTC</time><small>{e.agent} / {e.type}</small><span>{e.message}</span></li>)}</ol>
+      <div className="columns"><div>
       <Details key={id} id={id} events={events} summary={summary}/>
-      {pending.length>0 && <fieldset className="my-4 rounded-lg border border-slate-700 p-4">
+      </div><div>
+      {summary && <h3>Report · {bugs.length} findings</h3>}
+      {summary && !bugs.length && <p>No confirmed findings to display.</p>}
+      {bugs.map(b => <details key={b.id}><summary>{b.severity} · {b.title} · {b.verdict}</summary>
+        <p>{b.url}</p><h4>Reproduction steps</h4><ol className="steps">{b.reproductionSteps.map((step,i)=><li key={i}><b>{step.type}</b> {describe(step)}</li>)}</ol>
+        <h4>Expected</h4><p>{b.expected}</p><h4>Observed</h4><p>{b.actual}</p>
+        <Evidence id={id} bug={b}/></details>)}
+      {pending.length>0 && <fieldset>
         <legend>Review skipped interactions</legend>
         <p>Select actions for one new run, including up to three failure rechecks. Changed or unchecked actions stay blocked. Form submissions remain disabled.</p>
         {pending.map(c=><label key={c.id}><input type="checkbox" checked={selection.includes(c.id)}
           onChange={e=>select(e.target.checked?[...selection,c.id]:selection.filter(x=>x!==c.id))}/>
           {c.name} · {c.startUrl}
-          <code className="block break-all">{JSON.stringify(c.steps)}</code></label>)}
+          {c.steps.map((step,i)=><span className="step" key={i}>{i+1}. <b>{step.type}</b> {describe(step)}</span>)}</label>)}
         <button disabled={busy || !selection.length} onClick={()=>action(false,true)}>Approve selected and rerun ({selection.length})</button>
       </fieldset>}
       {summary && <details open><summary>Site map · {summary.siteMap.pages.length} pages</summary>
         {summary.siteMap.pages.map((p, i) => <div key={i}><b>{p.title}</b> {p.url}
           {summary.siteMap.edges.filter(e => e.from === p.url).map((e, j) => <div key={j}>↳ {e.to}</div>)}</div>)}
-        <p>{summary.scenarios.length} planned · {summary.results.length} executed · {summary.results.filter(r => r.status === "failed").length} failed</p></details>}
-      {summary && <h3>Report · {bugs.length} findings</h3>}
-      {summary && !bugs.length && <p>No confirmed findings to display.</p>}
-      {bugs.map(b => <details key={b.id}><summary>{b.severity} · {b.title} · {b.verdict}</summary>
-        <p>{b.url}</p><h4>Reproduction steps</h4><pre className="whitespace-pre-wrap">{JSON.stringify(b.reproductionSteps, null, 2)}</pre>
-        <p>Expected {b.expected}</p><p>Observed {b.actual}</p>
-        <Evidence id={id} bug={b}/></details>)}
+        </details>}
+      </div></div>
     </>}
   </section>
 }

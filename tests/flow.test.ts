@@ -1,3 +1,4 @@
+import { checkLayout } from "./layout"
 import { it, expect, vi } from "vitest"
 import {readFile} from "node:fs/promises"
 import { spawn, execFileSync } from "node:child_process"
@@ -118,6 +119,7 @@ it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.
     }
   }
   await page.goto(origin)
+  await checkLayout(page)
   await page.getByText("Create account").click()
   await page.getByLabel("Email",{exact:true}).fill("fixture@example.org")
   await page.getByLabel(/Password/).fill(randomUUID())
@@ -153,6 +155,7 @@ it.skipIf(!process.env.TEST_MONGO_URI||!process.env.TEST_REDIS_URL||process.env.
   expect(await page.locator("img").count()).toBeGreaterThanOrEqual(5)
   await page.getByText(/8 planned · 5 executed · 2 failed/).waitFor()
   expect(await page.locator("fieldset input").count()).toBe(3)
+  await checkLayout(page)
   await exportsFor(2)
   for(const finding of await page.locator("details").filter({has:page.locator("summary").filter({hasText:/medium · .*reproduced/})}).all()){
     await finding.evaluate(el=>el.setAttribute("open",""))

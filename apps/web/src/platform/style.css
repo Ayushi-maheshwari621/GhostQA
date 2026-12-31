@@ -1,17 +1,59 @@
 @import "tailwindcss";
-body{background:#0b1017;color:#e6eef8;font:15px/1.6 system-ui;color-scheme:dark}
-main{max-width:1024px;margin:auto;padding:0 5% 5rem}
-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #283344;padding:22px 0;margin-bottom:60px;font-size:21px}
-i,small{color:#73ead2;font:600 13px monospace;letter-spacing:.08em}
-i{font-size:25px}
-h1{font-weight:650;letter-spacing:-.04em;font-size:36px;margin-bottom:18px}
-h2{font-weight:600;font-size:20px}
-article,form{overflow-wrap:anywhere;background:#121b26;padding:26px;border:1px solid #283445;border-radius:14px;margin-bottom:18px}
-label,p{display:block;margin:12px 0 20px;color:#acbed2}
-input:not([type=checkbox]),textarea{display:block;margin-top:5px;width:100%;background:#0a111b;border:1px solid #354659;border-radius:7px;padding:10px}
-button,a{display:inline-block;font-weight:600;color:#062e29;background:#76edd3;border-radius:7px;padding:9px 15px;margin:4px 6px 4px 0;cursor:pointer;font-size:14px}
-.quiet,a{color:#c7daed;background:#233142}
-button:hover,a:hover{filter:brightness(1.18)}
-button:disabled{opacity:.55}
-[role=alert]{color:#ffa7a7}
-h3,summary{font-weight:600;margin:16px 0 6px}summary{cursor:pointer}li{padding:6px 0}button[hidden]{display:none}
+@import "../../../../docs/assets/base.css";
+
+.auth { max-width: 380px; margin: clamp(48px,12vh,128px) auto }
+.auth button { width: 100%; margin-top: 10px }
+.auth h1 { margin-bottom: 28px }
+label { display: block; margin-bottom: 20px; font-weight: 500 }
+label small { margin-top: 4px; font-weight: 400 }
+input:not([type=checkbox]), textarea {
+  display: block; width: 100%; margin-top: 8px; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--control); border-radius: var(--radius);
+  font-size: 16px; font-weight: 400;
+}
+textarea { resize: vertical }
+input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; vertical-align: middle; margin-right: 6px }
+.alert { margin-top: 20px; border-left: 2px solid; padding-left: 12px }
+.empty,.editor,.project { border-top: 1px solid var(--line); padding-block: 24px 40px }
+.empty,.identifier { color: var(--muted) }
+.editor h2 { margin-bottom: 20px }
+.editor button + button { margin-left: 8px }
+.project-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px }
+.danger { color: var(--fail) }
+.run > .tools { margin: 16px 0 }
+.identifier { font-size: 13px }
+.totals { font: 500 20px/28px var(--display); font-variant-numeric: tabular-nums; margin-top: 8px; color: var(--ink) }
+.run h3 { margin: 24px 0 12px }
+.run h4 { margin: 16px 0 4px; font-size: 14px }
+.timeline { max-height: 180px; overflow: auto; scrollbar-gutter: stable; border-block: 1px solid var(--line) }
+.timeline li { display: grid; grid-template-columns: 104px 25% 1fr; gap: 12px; padding: 7px 0 }
+.timeline li + li,.scenario { border-top: 1px solid var(--line) }
+.columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--gap); margin-top: 28px }
+.columns > div { min-width: 0 }
+.columns h3:first-child { margin-top: 12px }
+.scenario { display: grid; grid-template-columns: 122px 1fr auto; gap: 12px; align-items: center; padding: 12px 0 }
+.scenario button,figure button { color: var(--accent); padding-inline: 0 }
+.latest img { max-height: 300px; object-fit: contain; object-position: left }
+.shots { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin: 16px 0 }
+.steps { list-style: decimal; padding-left: 20px; color: var(--secondary) }
+.source,.step,.steps li { white-space: pre-wrap; unicode-bidi: plaintext }
+.source { font: 13px/20px monospace; max-height: 400px; overflow: auto; padding: 16px; background: var(--surface) }
+fieldset { min-width: 0; margin: 28px 0 }
+legend { margin-bottom: 8px }
+fieldset p { margin-bottom: 16px }
+fieldset label { padding: 14px 0; border-top: 1px solid var(--line); margin: 0; cursor: pointer }
+.step { display: block; padding-left: 24px; font-size: 13px; color: var(--secondary); font-weight: 400 }
+@media(min-width: 760px) {
+  .editor label:nth-of-type(-n+2) { display: inline-block; width: calc(50% - 10px) }
+  .editor label:first-of-type { margin-right: 20px }
+}
+@media(max-width: 960px) {
+  .columns { grid-template-columns: 1fr }
+}
+@media(max-width: 680px) {
+  .timeline li { grid-template-columns: auto 1fr; gap: 4px 12px }
+  .timeline span,.scenario button { grid-column: 1/-1; justify-self: start }
+  .scenario { grid-template-columns: 92px 1fr; gap: 4px 10px }
+  .shots { grid-template-columns: 1fr }
+  .totals { font-size: 17px }
+}

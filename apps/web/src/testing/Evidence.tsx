@@ -39,7 +39,7 @@ function File({id,name,label}:{id:string,name:string,label:string}){
  return <>{name.endsWith(".spec.ts")&&<button onClick={()=>source?show(""):load(true)}>{source?"Close spec":"View spec"}</button>}
  <button className="quiet" onClick={()=>load(false)}>Download {label}</button>
  {notice&&<span role="status">{notice}</span>}
- {source&&<pre className="overflow-auto rounded-lg bg-slate-950 p-4 text-sm">{source}</pre>}</>
+ {source&&<pre className="source">{source}</pre>}</>
 }
 function Image({id,name}:{id:string,name:string}){
  const [src,set]=useState("")
@@ -54,23 +54,23 @@ function Image({id,name}:{id:string,name:string}){
    }).catch(()=>{if(!control.signal.aborted)warn(true)})
    return ()=>{control.abort();if(object)URL.revokeObjectURL(object)}
  },[id,name])
- return src?<figure><img className="rounded-lg" src={src} alt="Masked browser evidence"/><File id={id} name={name} label="image"/></figure>:<p>{error?"Screenshot unavailable":"Loading image…"}</p>
+ return src?<figure><img src={src} alt="Masked browser evidence"/><File id={id} name={name} label="image"/></figure>:<p>{error?"Screenshot unavailable":"Loading image…"}</p>
 }
 export function Evidence({id,bug}:{id:string,bug:BugReport}){
- return <><div className="grid gap-3 sm:grid-cols-2">{bug.screenshots.map(name=><Image key={name} id={id} name={name}/>)}</div>
+ return <><div className="shots">{bug.screenshots.map(name=><Image key={name} id={id} name={name}/>)}</div>
  {bug.specPath&&<File id={id} name={bug.specPath} label="spec"/>}</>
 }
 export function Details({id,events,summary}:{id:string,events:RunEvent[],summary?:RunSummary}){
  const shot=events.map(e=>z.object({screenshot:z.string()}).safeParse(e.data).data?.screenshot).filter(Boolean).at(-1)??summary?.siteMap.pages.at(-1)?.screenshotPath
  return <>
- {shot&&<details open className="max-w-lg"><summary>Latest page · sensitive values masked</summary><Image key={shot} id={id} name={shot}/></details>}
+ {shot&&<details open className="latest"><summary>Latest page · sensitive values masked</summary><Image key={shot} id={id} name={shot}/></details>}
  {summary&&<>
  <details open><summary>Scenarios · {summary.scenarios.length}</summary>
  {summary.scenarios.map(c=>{
   const r=summary.results.find(test=>test.scenarioId===c.id)
-  return <div className="my-2 border-b border-slate-700 py-2" key={c.id}>
-    <small>{r?.status??(c.requiresApproval?"Approval required":"Skipped")}</small> · {c.name}
-    <div className="text-sm text-slate-400">{c.startUrl}</div>
+  return <div className="scenario" key={c.id}>
+    <small className="outcome" data-result={r?.status??"skipped"}>{r?.status??(c.requiresApproval?"Approval required":"Skipped")}</small><div>{c.name}
+    <small className="block">{c.startUrl}</small></div>
     {r?.tracePath&&<File id={id} name={r.tracePath} label="trace"/>}
   </div>
  })}</details>

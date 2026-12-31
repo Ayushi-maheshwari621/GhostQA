@@ -32,27 +32,27 @@ function Workspace() {
     })
   }
   return <main>
-    <header><strong><i>◈</i> GhostQA</strong>{token && <button className="quiet" disabled={busy} onClick={() => { sessionStorage.removeItem("token"); location.reload() }}>Sign out</button>}</header>
+    <header className="bar"><strong className="brand">GhostQA</strong>{token && <button className="quiet" disabled={busy} onClick={() => { sessionStorage.removeItem("token"); location.reload() }}>Sign out</button>}</header>
     {error && <Alert><AlertTitle>Request failed</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}{busy && <p role="status">Working…</p>}
-    {!token ? <form onSubmit={submit} className="mx-auto mt-20 max-w-md">
-      <small>LOCAL WORKSPACE</small><h1>{register ? "Create account" : "Sign in"}</h1>
+    {!token ? <form onSubmit={submit} className="auth">
+      <h1>{register ? "Create account" : "Sign in"}</h1>
       <label>Email<input type="email" name="email" required /></label>
       <label>Password · 10 to 72 bytes<input type="password" name="password" minLength={10} required /></label>
       <button disabled={busy}>{register ? "Register" : "Sign in"}</button>
       <button type="button" className="quiet" onClick={() => mode(!register)}>{register ? "Back to sign in" : "Create account"}</button></form> :
       <>
-        <section className="flex items-center justify-between"><div><small>WORKSPACE / OVERVIEW</small><h1>Projects</h1></div><button disabled={busy} onClick={() => edit({})}>＋ Add project</button></section>
-        {editing && <form key={editing.id ?? "new"} onSubmit={submit}><h2>{editing.id ? "Edit" : "New"} project</h2>
+        <section className="heading"><h1>Projects</h1><button disabled={busy} onClick={() => edit({})}>+ Add project</button></section>
+        {editing && <form className="editor" key={editing.id ?? "new"} onSubmit={submit}><h2>{editing.id ? "Edit" : "New"} project</h2>
           <label>Project name<input name="name" defaultValue={editing.name} required maxLength={100} /></label>
           <label>Website you own<input name="baseUrl" type="url" defaultValue={editing.baseUrl} required /></label>
           <label>Additional allowed origins · comma separated<input name="origins" defaultValue={editing.allowedOrigins?.filter(o => o !== new URL(editing.baseUrl!).origin).join(", ")} /></label>
-          <label>Requirements<small className="block">Public labels only. Never enter credentials. Use Expect text https://example.org/ :: Welcome</small><textarea name="instructions" defaultValue={editing.instructions} maxLength={4000} /></label>
+          <label>Requirements<small className="block">Use public text only. Example: Expect text https://example.org/ :: Welcome</small><textarea rows={3} name="instructions" defaultValue={editing.instructions} maxLength={4000} /></label>
           <label><input type="checkbox" required /> I have permission to test these sites.</label>
           <button disabled={busy}>Save</button><button type="button" className="quiet" onClick={() => edit(null)}>Cancel</button></form>}
-        {!busy && !error && !projects.length && <article>Add a website you own to start testing.</article>}
-        {projects.map(p => <article key={p.id}><h2>{p.name}</h2><p>{p.baseUrl}</p>
+        {!busy && !error && !projects.length && !editing && <article className="empty">Add a website you own to start testing.</article>}
+        {projects.map(p => <article className="project" key={p.id}><div className="project-head"><div><h2>{p.name}</h2><p>{p.baseUrl}</p></div><div className="tools">
           <button className="quiet" onClick={() => edit(p)}>Edit</button>
-          <button className="quiet" disabled={busy} onClick={() => { if (confirm("Delete " + p.name + "?")) void task(async () => { await api("projects/" + p.id, "DELETE"); edit(null); await refresh() }) }}>Delete</button>
+          <button className="quiet danger" disabled={busy} onClick={() => { if (confirm("Delete " + p.name + "?")) void task(async () => { await api("projects/" + p.id, "DELETE"); edit(null); await refresh() }) }}>Delete</button></div></div>
           <Run project={p.id} /></article>)}</>}
   </main>
 }

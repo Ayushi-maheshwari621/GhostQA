@@ -33,7 +33,7 @@ jobs:
       - name: Verify static replay assets
         run: |
           test -z "$(find docs -type l -print -quit)"
-          for asset in index.html replay.js runs.js GhostQA.webm textContains0.png noFailedRequests0.png; do
+          for asset in index.html replay.css assets/base.css assets/ghost.svg assets/ibm-plex-sans.woff2 assets/space-grotesk.woff2 replay.js runs.js GhostQA.webm textContains0.png noFailedRequests0.png; do
             test -s "docs/$asset"
           done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
